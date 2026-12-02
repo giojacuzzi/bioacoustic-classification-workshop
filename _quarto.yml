@@ -1,0 +1,46 @@
+project:
+  type: default
+  output-dir: output       # GitHub Pages: deploy from main /docs
+  render:
+    - slides.qmd
+  resources:                # copied into docs/ (raw <audio> tags aren't detected automatically)
+    - audio/
+    - img/
+
+format:
+  revealjs:
+    theme: [default, theme.scss]
+
+    # --- Navigation ---------------------------------------------------
+    #   left / right  = jump between sections
+    #   up / down     = move through slides within a section
+    #   space / N / P = step through everything in order
+    navigation-mode: vertical
+    controls: true
+    controls-layout: bottom-right
+    controls-tutorial: true
+    progress: true
+    slide-number: c/t
+    hash-type: title
+    menu:
+      side: left
+      width: wide
+      numbers: false
+    footer: "[⌂ Agenda](#agenda) &nbsp;·&nbsp; PAM & Bioacoustic Classifiers Workshop"
+
+    # --- Look & feel --------------------------------------------------
+    transition: none
+    center: false
+    preview-links: auto
+    code-line-numbers: false
+    code-overflow: wrap
+    embed-resources: false
+    fig-width: 10
+    fig-height: 5
+    mermaid:
+      theme: neutral
+
+execute:
+  echo: false               # opt in per chunk with #| echo: true
+  warning: false
+  message: false

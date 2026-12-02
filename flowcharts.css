@@ -1,0 +1,38 @@
+/* Outline for every Graphviz node */
+g.node ellipse, g.node polygon, g.node path {
+  stroke: #222222;
+  stroke-width: 0.75;
+}
+
+/* Arrows */
+g.edge path    { stroke: #222222; }
+g.edge polygon { stroke: #222222; fill: #222222; }
+
+/* Labels */
+g.node text { font-family: Helvetica, Arial, sans-serif; }
+
+/* Sizing and centering (wrap each chunk in ::: {.flowchart}) */
+.flowchart svg {
+  display: block;
+  margin: 0 auto;
+  width: 900px !important;
+  max-width: 100% !important;
+  height: auto !important;
+}
+
+.reveal .icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.2em;
+  height: 2.2em;
+  margin: 0 0.3em;
+  border-radius: 50%;
+  background: #2f4f4f;
+  color: white;
+  text-decoration: none;
+  transition: background 0.2s;
+}
+.reveal .icon-btn:hover {
+  background: #4a7272;
+}

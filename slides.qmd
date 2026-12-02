@@ -1,0 +1,826 @@
+---
+title: "Bioacoustic Classification Workshop"
+subtitle: "From audio recordings to species detections"
+author: "Giordano (Gio) Jacuzzi"
+date: last-modified
+date-format: "D MMMM YYYY"
+format:
+  revealjs:
+    css: flowcharts.css
+---
+
+```{r setup}
+#| include: false
+# Project root is the folder above slides/ (otherwise here() stops at slides/_quarto.yml)
+here::i_am("slides.qmd")
+library(here)
+library(dplyr)
+library(readr)
+library(ggplot2)
+theme_set(theme_minimal(base_size = 18))
+
+source("demos/test.R")
+
+# Make every "## ---- name ----" section of the demo scripts available as a chunk
+for (f in list.files(here("demos"), pattern = "\\.R$", full.names = TRUE)) {
+  knitr::read_chunk(f)
+}
+```
+
+```{r eval-setup}
+#| include: false
+```
+
+```{r naive-setup}
+#| include: false
+```
+
+<!--
+HOW THIS DECK IS ORGANIZED
+  # Heading         -> a SECTION (a column of slides; ← → moves between sections)
+  ## Heading        -> a SLIDE within the section (↑ ↓ moves through them)
+  {#some-id}        -> anchor used by the agenda links
+  {r chunk-name}    -> an empty chunk filled with that "## ---- chunk-name ----"
+                       section of a script in ../demos/
+  ::: notes         -> speaker notes (press S)
+Links to scripts use a _variables.yml.
+-->
+
+## Who am I? {#who-am-i}
+
+:::: {.columns}
+::: {.column width="62%"}
+**Giordano "Gio" Jacuzzi**
+
+PhD, University of Washington
+
+- Dissertation: *"Avian Conservation Bioacoustics in Human-Modified Landscapes: Community Responses to Forest Management and Riparian Urbanization in the Pacific Northwest"*
+
+Background and interests:
+
+- Conservation bioacoustics
+- Community ecology
+- Audio technology and music
+
+Collaborators: WA DNR, USFS, TNC, NOAA
+:::
+::: {.column width="38%"}
+![](data/images/headshot.jpg){.headshot}
+
+::: {style="text-align: center;"}
+Chorus Bioacoustics Research, LLC
+*giojacuzzi@gmail.com*
+
+[Google Scholar](https://scholar.google.com/citations?user=gJJCRLQAAAAJ) · [GitHub](https://github.com/giojacuzzi)
+:::
+
+:::
+::::
+
+## Who are we? {#who-are-we}
+
+Navigate to [menti.com/al3bx9v93ppw](https://www.menti.com/al3bx9v93ppw)
+
+- What is your prior experience with bioacoustics?
+- What do you hope to learn from this workshop?
+- What are your goals involving bioacoustics?
+
+::: notes
+Placeholder.
+:::
+
+## The bioacoustic workflow: The missing link
+
+::: {.flowchart}
+```{dot}
+digraph {
+  rankdir=LR
+  node [style=filled, width="0.5", margin="0.3,0.3", fontsize=12]
+  audio      [label="Audio\ndata",         shape=cylinder, fillcolor="#cfe3f2"]
+  processing [label="?",                   shape=circle,   fillcolor="#ffffff"]
+  detections [label="Species\ndetections", shape=cylinder, fillcolor="#d6ead2"]
+  audio -> processing -> detections
+}
+```
+:::
+
+::: notes
+So, regardless of what your specific management or scientific objectives are when it comes to using passive acoustic monitoring, we are all here because we share a common challenge: We have monitoring information in the form of audio data, and we want to extract from it detections of individual species. And this workshop is about how to close that gap from your raw audio data to species detections. What processing do we need, and how do we execute it to derive accurate detection histories from our recordings?
+:::
+
+## Workshop agenda {#agenda .agenda}
+
+0. [The "what" and "why" of PAM and bioacoustic classifiers](#what-why)
+1. [Working with audio data](#audio-data)
+2. [Analyze audio files with a classifier to produce species predictions](#run-classifier)
+3. [Challenges to classifier accuracy](#challenges)
+4. [Evaluating classifier performance](#evaluation)
+5. [Converting predictions into putative detections](#detections)
+6. [Using a custom classifier](#custom-classifier)
+7. [Full bioacoustic classification workflow](#full-workflow)
+
+a) [PAM study design fundamentals](#study-design)
+b) [Takeaways](#takeaways)
+
+::: notes
+This is the agenda for our workshop today.
+We're going to start with the "what" and "why" of passive acoustic monitoring and bioacoustic classifiers.
+We'll talk about working with audio data, what is it, how to manage it, how to listen to it and visualize it.
+Then we'll actually analyze some recordings with a classifier to produce species predictions.
+And I'll talk about what a classifier prediction actually is, and what challenges you will encounter with classifier accuracy.
+Next, we'll cover how to evaluate classifier performance and how to account for it.
+And we'll work through some exercises to give you firsthand experience with converting predictions into putative detections.
+Finally, we'll look into on using a custom classifier tuned to a particular location or taxonomic group to improve performance.
+And this, collectively, will cover the full bioacoustic classification workflow.
+
+We'll also touch on some passive acoustic monitoring study design fundamentals to bear in mind, and wrap up with a few takeaways.
+
+So, my goal is for you to walk away from this workshop with an understanding of this workflow to derive species detections from your audio data, and to be equipped with the tools you need to execute it.
+:::
+
+## Prerequisites {#prerequisites}
+
+- Windows 11+, macOS 14+ (Intel Macs not supported)
+- [Raven Annotate](https://www.ravensoundsoftware.com/software/raven-workbench/raven-annotate/) software
+- [BirdNET-Analyzer GUI](https://birdnet.cornell.edu/analyzer/) software
+- [Workshop materials](https://github.com/giojacuzzi/bioacoustic-classification-workshop/releases) (download this repository and accompanying release assets)
+
+::: notes
+Speaking of tools, there are a few prerequisites we should confirm before getting started. Was everyone able to install these resources on their computer?
+:::
+
+<!-- =================================================================== -->
+# The "what" and "why" of PAM and bioacoustic classifiers {#what-why .section-title}
+
+[Section 1]{.kicker}
+
+## 1.1 What is passive acoustic monitoring?
+
+:::: {.columns}
+::: {.column width="55%"}
+**Passive acoustic monitoring** (PAM) is the use of sound recorders (acoustic sensors) to survey and monitor wildlife and environments.
+
+An **autonomous recording unit** (ARU) is an acoustic sensor (microphone, hydrophone) that records sound on a schedule over time, producing a record of **audio data**.
+:::
+::: {.column width="45%"}
+::: {.placeholder}
+Photo: recorder deployed in the field<br>`img/recorder.jpg`
+:::
+:::
+::::
+
+::: notes
+So, first thing's first: what is passive acoustic monitoring?
+
+**Passive acoustic monitoring** (or PAM) is the use of sound recorders (in other words, acoustic sensors) to survey and monitor wildlife and environments.
+
+An **autonomous recording unit** (or ARU) is an acoustic sensor (like a terrestrial microphone, or underwater hydrophone) that can be programmed to record sound on a schedule over time, producing a record of **audio data** for a location.
+:::
+
+## 1.2 Why use passive acoustic monitoring?
+
+:::: {.columns}
+::: {.column width="55%"}
+Strengths
+
+- Spatiotemporal scalability
+- Non-invasive, cryptic and elusive species
+- Taxonomic and acoustic scope
+- Standardization and permanent record
+- Real-time monitoring
+
+Challenges
+
+- Limited to acoustic activity (i.e. vocalizations)
+- Abundance estimation
+- LOTS of data!
+:::
+::: {.column width="45%"}
+::: {.placeholder}
+Photo: recorder deployed in the field<br>`img/recorder.jpg`
+:::
+:::
+::::
+
+::: notes
+Now, why use passive acoustic monitoring to collect biological data in the first place? What are its strengths, and what are its challenges?
+
+First and foremost is spatiotemporal scale. Compared to traditional human-powered survey methods like point counts, an autonomous recording unit (or ARU) can record continuously for weeks or months, capturing vocalization activity at any time of day or night across long time periods.
+This drammatically increases the time scale of surveys. Spatially, we can monitor many sites at once, enabling landscape-scale surveys that are informed by hundres or thousands of ARU locations.
+Together, this scalability increases the probability of detecting rare or nocturnal species, and helps our ability to monitor patterns in seasonal and spatial turnover. It can also effectively increase the replication of survey "visits" when using something like an occupancy model, which in turn can improve the precision of downstream parameter estimates.
+
+Second, ARUs are non-invasive. They're well suited for observing cryptic or elusive species, and can be installed in locations that are difficult to reach or hazardous for humans to spend time in.
+
+Third, the potential taxonomic and acoustic scope of monitoring is broad. An ARU records everything in an environment, every species vocalization, every aircraft flyover. This makes passive acoustic monitoring well suited for biodiversity and environmental noise research.
+
+Fourth, passive acoustic monitoring can eliminate observer bias due to skill, fatigue, or disturbance by using a standardized equipment and recording procedure that produces a permanent record that can be revisited later on for expert validation and analysis.
+
+And lastly, substantial progress is being made on real-time monitoring, which can enable us to monitor and respond to wildlife dynamics immediately, rather than waiting for data to be retrieved from the field and processed in the lab.
+
+But for all these benefits, passive acoustic monitoring is not a panacea. There are several unique challenges that we should bear in mind:
+
+Detections are limited to acoustic activity, namely vocalizations. The longer temporal scale of acoustic surveys may account for species that vocalize infrequently, but those that do not vocalize at all cannot be detected. Moreover, variation in detectability due to species-specific behavior or the physical acoustic environment must be accounted for explicitly in downstream models.
+
+Also, detections are generally limited to the species level, and identifying individuals is only tractable for certain species. This is an area of active research, but suffice it to say that estimating metrics like abundance may be out of reach. But that being said, acoustic monitoring can still be a fantastic approach to measure species richness and community composition.
+
+Lastly, as I'm sure many of you have experienced firsthand, acoustic monitoring produces LOTS of data! Over the course of my own dissertation research, I observed 92 birds species from over 3,900 continuous days of audio comprising 40 TB of acoustic data. Several initiatives across the world generate Petabytes of data every year!
+
+So, obviously, a primary benefit of acoustic monitoring is also its leading difficulty, and solutions for data management and processing are critical.
+:::
+
+## 1.3 Why use a classifier?
+
+To overcome challenges of scale
+
+::: {.flowchart}
+```{dot}
+digraph {
+  rankdir=LR
+  node [style=filled, width="0.5", margin="0.3,0.3", fontsize=12]
+  audio      [label="Audio data",         shape=cylinder, fillcolor="#cfe3f2"]
+  classifier [label="Classifier",         shape=diamond,  fillcolor="#faf0d0"]
+  detections [label="Species detections", shape=cylinder, fillcolor="#d6ead2"]
+  audio -> classifier -> detections
+}
+```
+:::
+
+A **bioacoustic classifier** is a model that automatically finds and labels animal sounds in audio recordings
+
+::: notes
+There's no possible way that a single person, even a large team of people across an organization, can feasibly listen to and validate nearly 4,000 days of audio data for nearly 100 individual species detections.
+
+So, this is where the classifier comes in, to help us overcome these challenges of scale.
+
+A **bioacoustic classifier** is simply a model that automatically finds and labels animal sounds in audio recordings. It does the hard work of listening to our audio data for us, and predicting when and where we may have recorded a species of interest.
+
+We can then use those predictions to derive our species detections.
+
+So today, we're going to take a deep dive on this pipeline here, starting with our audio data.
+:::
+
+<!-- =================================================================== -->
+# Working with audio data {#audio-data .section-title}
+
+[Section 2]{.kicker}
+
+## 2.1 Storing audio data
+
+- Data storage achieves two goals:
+  1. Organize all your data into a single easy-to-access collection
+  2. Backup your data for safety
+- Audio data should be organized and unambiguous in space and time, e.g. "SiteId_AruSerialNo_DDMMYY_HHMMSS.wav"
+
+::: {.placeholder}
+Photo: SD card collection
+:::
+
+::: notes
+So, imagine you just got back from the field where you deployed a bunch of autonomous recording units, and you now have a big collection of SD cards. I imagine many of you have experienced this. The first step to working with this raw data is storing it properly. This achieves two goals: First, it organizes all your raw data into a single collection that is easy to access, navigate, and keep track of. Second, it establishes backups of your data for safety.
+
+To make your data processing and analysis easier in the future, you want to make sure that your audio data are complete, organized, and unambiguous in space and time. Put another way, for every audio file in your dataset, it should be clear where, when, and how it was recorded. I recommend you keep track of this is by using a standardized file naming convention that contains all that metadata together. Most ARUs produce files like this by default, but as an example, a good file name would be the site ID corresponding to the physical location of the recording, the serial number of the actual ARU that made the recording, and the day, month, year, hour, minute, and second at which the recording started.
+:::
+
+## 2.1 Storing audio data: backups
+
+Threats of data loss and corruption come from many sources, including you!
+
+Make at least two separately located copies of your raw data as soon as possible, such as:
+
+- *External storage drive*
+  - Provides immediate and straightforward data access for one user
+  - Consider type (HDD/SSD/NAS), portability (power requirements), and size (1 hr of audio @ 32kHz = 230 MB)
+- *Cloud storage (Google Drive, Box, Amazon S3, Azure)*
+  - Provides slow data access for any number of users, but can be prone to technical issues when used directly (e.g. local sync mismatch)
+
+
+::: notes
+Now, you worked really hard to collect these data, so they should be protected! Physical data can be lost, destroyed, or corrupted, and these threats can come from many sources, including yourself! This can happen out in the field due to weather or wildlife, in transport from the field to the lab, or in the lab itself. I've had data permanently lost because I pulled a hard drive cable while it was mounted, or I assumed that all my data had successfully copied over from an SD card, or a bag with equipment was stolen at an airport.
+
+So, I wanted to take a moment to encourage you to make at least two separately located copies of your raw data as soon as possible after retrieval. The two primary methods for this are external storage drives and cloud storage services. I won't go into the details of how to choose a solution, but this is a brief overview.
+
+External drives provide immediate and straightforward data access for one user. You plug them in and you can instantly work with those data as if they were located directly on your computer, with fast data reading speeds. Consider your portability and storage needs when choosing an external drive: should it be a hard disk drive, a solid state drive, a network attached storage system. You can calculate exactly how much storage space you need given your monitoring protocol.
+
+Cloud storage like Google Drive or Box provides slow data access for any number of users. Physically managing the data is no longer your responsibility, but bear in mind that reading data directly from the cloud rather than local storage can be prone to technical issues like local sync mismatch. If you have questions about these, we can talk details later on.
+:::
+
+## 2.1 Storing audio data: backup procedure
+
+Do not assume that computers always make perfect copies -- check against the raw SD card data
+
+::: {.flowchart}
+```{dot}
+digraph {
+  rankdir=LR
+  node [style=filled, width="0.5", margin="0.3,0.1", fontsize=12]
+  sdcards  [label="SD cards\nfrom the field", shape=cylinder, fillcolor="#cfe3f2"]
+  backup1  [label="Backup 1", shape=cylinder, fillcolor="#cfe3f2"]
+  check1  [label="Ensure all\ndata copied", shape=rectangle,  fillcolor="white"]
+  backup2  [label="Backup 2", shape=cylinder, fillcolor="#cfe3f2"]
+  check2  [label="Ensure all\ndata copied", shape=rectangle,  fillcolor="white"]
+  sdcards -> backup1 -> check1 -> backup2 -> check2
+}
+```
+:::
+
+::: notes
+Now, whatever methods you use, it's important that you not assume that computers always make perfect copies -- errors can happen due to physical and network connectivity issues. So, after making a backup, always check it against the raw SD card data. Does it have the same number of files? Are those files the same size? Are they organized correctly?
+:::
+
+## 2.2 Working with audio data
+
+Audio data (.mp3, .wav) is a measurement of vibrations travelling through the air/water over time: a complex "waveform".
+
+**Waveform**
+
+::: {.placeholder}
+Waveform<br>`img/waveform.png`
+:::
+
+We can visualize sound energy over time and frequency as a "spectrogram".
+
+**Spectrogram**
+
+::: {.placeholder}
+Spectrogram<br>`img/spectrogram.png`
+:::
+
+::: notes
+Now, what exactly is audio data? Sound is just vibrations, a complex waveform, traveling through the air or water over time. A microphone is a sensor that moves in response to these tiny changes in pressure, and the recorder, the ARU, measures that movement thousands of times per second. So audio data, like an mp3 or a "wave" file, is just a long series of numbers over time. We can visualize these numbers directly as a "waveform".
+
+Now, this shows us where the recording was louder or quieter, but it doesn't convey anything about the pitch. We can decompose the numbers that represent the complex waveform of a sound and visualize it directly as a "spectrogram", which plots sound energy over time. On the horizontal x-axis here we have time in seconds, and on the y-axis we have the different frequencies, or "pitches", that compose the sound -- going from low to high. The distribution of energy over these different frequencies is shown with the color gradient, such that the brighter it is the more energy exists at that frequency at that point in time.
+:::
+
+[Same views in R: [demos/02_audio_basics.R](/demos/02_audio_basics.R)]{.script-link}
+
+## 2.2 Working with audio data: sampling rate
+
+**Remember the "Nyquist Rule"** for sampling rate:
+
+- To capture a signal you must sample it at a rate >2x its highest frequency
+
+| Group | Typical frequency range | Minimum sampling rate |
+|:------|:------------------------|:-----------------------|
+| Whales (baleen) | ~10 Hz – 8 kHz | 16 kHz |
+| Primates | ~0.1 – 10 kHz | 20 kHz |
+| Birds | ~0.1 – 16 kHz | 32 kHz |
+| Bats (echolocation) | ~10 – 200 kHz | >400 kHz |
+
+## 2.3 View an audio file in Raven Annotate
+
+[Demo]{.demo}
+
+Let's open and view an audio file using Raven Annotate
+
+- Launch Raven Annotate software
+- Navigate to the file  `data/audio/dawn chorus/chorus_clear.wav`
+- Drag-and-drop the file into the Raven Annotate window
+
+**EX: Dawn chorus, clean recording**
+
+<audio controls src="data/audio/dawn chorus/chorus_clear.wav"></audio>
+
+## 2.4 Audio data quality check
+
+- Unexpected gaps in data? Empty files, broken microphone? Clipping?
+
+## 2.4 Audio data quality check: in R {.scrollable}
+
+```{r aqc-headers}
+#| echo: true
+#| eval: false
+```
+
+```{r aqc-empty}
+#| echo: true
+#| eval: false
+```
+
+
+<!-- =================================================================== -->
+# Analyze audio files with a classifier to produce species predictions {#run-classifier .section-title}
+
+[Section 3]{.kicker}
+
+## 3.X What is a classifier?
+
+A classifier is a machine learning model that scans audio recordings and, in predefined increments of time, generates a "prediction score" from 0-1 for how strongly it matches each sound it was trained to recognize.
+
+::: {.placeholder}
+Figure: CNN
+:::
+
+::: notes
+Under the hood, a classifier is a machine learning model that scans audio recordings and, in predefined increments of time, generates a "prediction score" from 0-1 for how strongly it matches each sound it was trained to recognize.
+
+There are different types of classifiers, but the most common and state-of-the-art style is called a convolutional neural network.
+:::
+
+## 3.1 Analyze audio for species predictions: BirdNET GUI
+
+[Demo]{.demo}
+
+## What is a classifier prediction?
+
+- Classifier prediction "score" (0.0–1.0)
+- [**A score is NOT a probability!**]{.fragment}
+
+## 3.2 Predictions at scale: Analyzing multiple files with BirdNET
+
+- Multithreading primer
+- EX: Process entire test data directory
+
+```{bash run-birdnet}
+#| echo: true
+#| eval: false
+#| file: !expr here::here("demos", "03_run_birdnet.sh")
+```
+
+## 3.2 Multithreading primer
+
+- One thread analyzes one file at a time
+- *N* threads analyze up to *N* files in parallel
+- How many cores do you have? `parallel::detectCores()`
+- Leave a core or two free; more threads also means more memory
+
+## The bioacoustic workflow: From audio recordings to species detections
+
+::: {.flowchart}
+```{dot}
+digraph {
+  rankdir=LR
+  node [style=filled, width="0.5", margin="0.3,0.3", fontsize=12]
+  audio       [label="Audio\ndata",          shape=cylinder, fillcolor="#cfe3f2"]
+  classifier  [label="Classifier",          shape=diamond,  fillcolor="#faf0d0"]
+  predictions [label="Predictions",         shape=cylinder, fillcolor="#cfe3f2"]
+  threshold   [label="Detection\nthreshold", shape=diamond,  fillcolor="#faf0d0"]
+  detections  [label="Species\ndetections", shape=cylinder,  fillcolor="#d6ead2"]
+  audio -> classifier -> predictions -> threshold -> detections
+}
+```
+:::
+
+::: notes
+Placeholder.
+:::
+
+## 3.3 Prediction data quality check
+
+- Unexpected gaps in the data? Empty files?
+
+```{r pqc-match}
+#| echo: true
+#| eval: false
+```
+
+<!-- =================================================================== -->
+# Challenges to classifier accuracy {#challenges .section-title}
+
+[Section 4]{.kicker}
+
+## 4. Challenges to classifier accuracy
+
+<!-- =================================================================== -->
+# Evaluating classifier performance {#evaluation .section-title}
+
+[Section 5]{.kicker}
+
+## 5. Evaluating classifier performance
+
+- How to create a multi-class test dataset
+- Measuring performance (precision, recall, PR AUC); R script example
+- Precision vs recall tradeoff
+
+[Script: [demos/05_evaluate_performance.R](/demos/05_evaluate_performance.R)]{.script-link}
+
+## 5. How to create a multi-class test dataset
+
+- Randomly sample clips from your recordings (across sites, dates, times of day)
+- Annotate **every** species present in each clip
+- Run the classifier and keep the score for **every** class in every clip
+- Result: one row per clip × species, with a score and true presence/absence
+
+```{r eval-load}
+#| echo: true
+```
+
+## 5. Measuring performance
+
+$$
+\text{Precision} = \frac{TP}{TP + FP}
+\qquad
+\text{Recall} = \frac{TP}{TP + FN}
+$$
+
+- **Precision:** of the predictions I keep, how many are correct?
+- **Recall:** of the real vocalizations, how many did I find?
+- **PR AUC:** performance across *all* thresholds, as one number
+
+## 5. R script example {.scrollable}
+
+```{r eval-functions}
+#| echo: true
+```
+
+```{r eval-pr-auc}
+#| echo: true
+```
+
+## 5. Precision–recall curves
+
+```{r eval-pr-curves}
+#| fig-height: 5.5
+```
+
+## 5. Precision vs recall tradeoff {#precision-vs-recall}
+
+:::: {.columns}
+::: {.column width="55%"}
+```{r eval-tradeoff}
+#| fig-width: 6
+#| fig-height: 5
+```
+:::
+::: {.column width="45%" .small-output}
+```{r eval-at-thresholds}
+```
+:::
+::::
+
+
+<!-- =================================================================== -->
+# Converting predictions into putative detections {#detections .section-title}
+
+[Section 6]{.kicker}
+
+## 6.1 Workflow visualization: Converting predictions into (putative) detections
+
+```{mermaid}
+flowchart LR
+  A["Predictions<br>(scores)"] --> B["Decision rule<br>(threshold)"]
+  B --> C["Putative<br>detections"]
+  C --> D["Human<br>review"]
+  D --> E["Verified<br>detections"]
+  classDef active fill:#c9822b,color:#fff,stroke:#c9822b
+  class B,C active
+```
+
+## 6.1 Converting predictions into (putative) detections
+
+**EX script: Hour-long file containing many vocalizations**
+
+```{r naive-load}
+#| echo: true
+```
+
+[Script: [demos/06a_naive_thresholding.R](/demos/06a_naive_thresholding.R)]{.script-link}
+
+## 6.1 Naive thresholding
+
+```{r naive-threshold}
+#| echo: true
+```
+
+## 6.1 Manual review! "Human in the loop"! {.scrollable}
+
+- Every putative detection is checked by a person
+- Export candidates to Raven, listen, and mark each correct / incorrect
+
+```{r naive-export-review}
+#| echo: true
+#| eval: false
+```
+
+## 6.1 Reducing review time
+
+```{r naive-review-effort}
+#| echo: true
+```
+
+::: {.takeaway .fragment}
+Higher threshold → less to review, but more missed vocalizations ([recall the precision–recall tradeoff](#precision-vs-recall))
+:::
+
+## 6.1 Limits of scalability
+
+- Naive thresholding may be acceptable at small scales…
+- …but review effort grows linearly with the number of predictions
+
+```{r naive-scaling}
+#| echo: true
+```
+
+## 6.1 Workflow visualization: Naive detection thresholding
+
+```{mermaid}
+flowchart LR
+  A["All predictions"] --> B["Keep score ≥ threshold"]
+  B --> C["Review EVERY<br>retained prediction"]
+  C --> D["Verified<br>detections"]
+  N["Review effort grows with<br>the number of predictions"] -.- C
+  classDef active fill:#c9822b,color:#fff,stroke:#c9822b
+  classDef note fill:#fff,stroke:#999,stroke-dasharray: 4 4
+  class C active
+  class N note
+```
+
+## 6.2 Detections at scale: Probabilistic thresholding
+
+- Revisit: what is a classifier prediction? [It is **NOT** a probability]{.fragment}
+- [Scores relate to accuracy differently for every species]{.fragment}
+- [So: *estimate* the probability a prediction is correct, from a reviewed sample]{.fragment}
+
+[Script: [demos/06b_probabilistic_thresholding.R](/demos/06b_probabilistic_thresholding.R)]{.script-link}
+
+## 6.2 How to create a single-class test dataset {.scrollable}
+
+- For one species at a time, sample predictions across the full score range
+- Review each one: correct (1) or incorrect (0)
+
+```{r prob-setup}
+#| include: false
+```
+
+```{r prob-sample}
+#| echo: true
+```
+
+## 6.2 Example script: simple probabilistic threshold calculation {.scrollable}
+
+```{r prob-load}
+#| include: false
+```
+
+```{r prob-model}
+#| echo: true
+```
+
+## 6.2 Score vs. probability of being correct
+
+```{r prob-plot}
+#| fig-height: 5
+```
+
+## 6.2 This approach scales with your data
+
+- Review effort depends on the number of **species**, not the amount of audio
+- Thresholds carry a known, interpretable error rate
+
+```{r prob-apply}
+#| echo: true
+```
+
+## 6.2 Workflow visualization: Probabilistic detection thresholding
+
+```{mermaid}
+flowchart LR
+  A["All predictions"] --> B["Sample across<br>score range<br>(per species)"]
+  B --> C["Review sample<br>correct / incorrect"]
+  C --> D["Model probability<br>of being correct"]
+  D --> E["Species-specific<br>threshold"]
+  E --> F["Apply to ALL<br>predictions"]
+  A --> F
+  F --> G["Detections with<br>known error rate"]
+  classDef active fill:#c9822b,color:#fff,stroke:#c9822b
+  class B,C,D,E active
+```
+
+
+<!-- =================================================================== -->
+# Using a custom classifier {#custom-classifier .section-title}
+
+[Section 7]{.kicker}
+
+## 7.1 Using a custom classifier
+
+[Demo]{.demo}
+
+- BirdNET GUI example
+
+## 7.1 Using a custom classifier: OESF walkthrough
+
+[Demo]{.demo}
+
+- OESF walkthrough example
+
+## 7.1 Workflow visualization: Using a custom model
+
+```{mermaid}
+flowchart LR
+  A["Custom model<br>file"] --> C["Classifier"]
+  B["Audio data"] --> C
+  C --> D["Predictions"]
+  D --> E["Evaluate +<br>threshold<br>(Sections 5–6)"]
+  E --> F["Species<br>detections"]
+  classDef active fill:#c9822b,color:#fff,stroke:#c9822b
+  class A,C active
+```
+
+## 7.2 Training a custom model (advanced)
+
+- Few-shot transfer learning
+  - Paper: Jacuzzi & Olden (2025), *Ecological Informatics*
+  - Code: [github.com/giojacuzzi/few-shot-transfer-learning-bioacoustics](https://github.com/giojacuzzi/few-shot-transfer-learning-bioacoustics)
+- Ensemble
+
+
+<!-- =================================================================== -->
+# Full bioacoustic classification workflow {#full-workflow}
+
+::: {.flowchart}
+```{dot}
+digraph {
+  rankdir=LR
+  node [style=filled, width="1", margin="0.3,0.3", fontsize=14]
+  audio       [label="Audio\ndata",               shape=cylinder, fillcolor="#cfe3f2"]
+  classifier  [label="Classifier",                shape=diamond,  fillcolor="#faf0d0"]
+  predictions [label="Predictions",               shape=cylinder, fillcolor="#cfe3f2"]
+  threshold   [label="Detection\nthreshold",      shape=diamond,  fillcolor="#faf0d0"]
+  detections  [label="Species\ndetections",       shape=cylinder, fillcolor="#d6ead2"]
+  pretrained  [label=<Pre-trained<BR/>model<BR/><BR/><FONT POINT-SIZE="10"><I>e.g. BirdNET</I></FONT>>,        shape=box,      fillcolor="#faf0d0"]
+  custom      [label="Custom\nmodel",             shape=box,      fillcolor="#faf0d0"]
+  review      [label="Human\nreview",             shape=box,      fillcolor="white",   group=bottom]
+  testdata    [label="Test\ndata",                shape=cylinder, fillcolor="#cfe3f2", group=bottom]
+  performance [label="Classifier\nperformance",   shape=box,      fillcolor="white",   group=bottom]
+  naive       [label=<Naive<BR/><BR/><FONT POINT-SIZE="10"><I>Small scale</I></FONT>>,         shape=box, fillcolor="#faf0d0", group=top]
+  prob        [label=<Probabilistic<BR/><BR/><FONT POINT-SIZE="10"><I>Large scale</I></FONT>>, shape=box, fillcolor="#faf0d0"]
+  review2     [label="Human\nreview",             shape=box,      fillcolor="white",   group=top]
+
+  audio -> classifier [weight=10]
+  pretrained -> predictions
+  custom -> predictions
+  predictions -> threshold [weight=10]
+  predictions -> review
+  review -> testdata -> performance [weight=10]
+  prob -> performance [dir=back]
+  threshold -> naive [style=dashed]
+  threshold -> prob  [style=dashed]
+  naive -> review2 [weight=10]
+  review2 -> detections
+  prob -> detections
+
+  { rank=same; naive; prob; performance }
+  { rank=same; predictions; review }
+  { rank=same; threshold; testdata }
+  { rank=same; pretrained; classifier; custom }
+  pretrained -> classifier [style=dashed, dir=none]
+  classifier -> custom     [style=dashed, dir=none]
+}
+```
+:::
+
+::: notes
+Placeholder.
+:::
+
+<!-- =================================================================== -->
+# PAM study design fundamentals {#study-design .section-title}
+
+[Section 8]{.kicker}
+
+## 8. Additional thoughts: PAM study design
+
+::: {.takeaway}
+Success begins before you record a single audio file
+:::
+
+- Study design
+- Detection radius
+- Spatiotemporal sampling and replication
+
+
+<!-- =================================================================== -->
+# Takeaways {#takeaways .section-title}
+
+[Section 9]{.kicker}
+
+## 9.1 Takeaways
+
+- Combining PAM with bioacoustic classification can vastly expand the spatiotemporal and taxonomic scope of monitoring
+- Classifiers are strong but imperfect species detectors
+- You must always have a "human in the loop" to review classifier predictions and ensure species detection accuracy
+- How to allocate your human effort (e.g. naive versus probabilistic thresholding) depends on study scale and objectives
+
+## 9.2 Recommended reading (1/2) {.reading}
+
+Ross, S.R.P.-J., et al. (2023). [Passive acoustic monitoring provides a fresh perspective on fundamental ecological questions.](https://doi.org/10.1111/1365-2435.14275) *Functional Ecology* 37(4): 959–975.<br>
+[*Explanation of the potential use-cases and "why" of passive acoustic monitoring.*]{.note}
+
+Gibb, R., Browning, E., Glover-Kapfer, P., & Jones, K.E. (2019). [Emerging opportunities and challenges for passive acoustics in ecological assessment and monitoring.](https://doi.org/10.1111/2041-210X.13101) *Methods in Ecology and Evolution* 10(2): 169–185.<br>
+[*Overview of the applications, technologies, and approaches used with passive acoustic monitoring.*]{.note}
+
+Knight, E.C., et al. (2017). [Recommendations for acoustic recognizer performance assessment with application to five common automated signal recognition programs.](https://doi.org/10.5751/ACE-01114-120214) *Avian Conservation and Ecology* 12(2): 14.<br>
+[*Overview of approaches to evaluate the performance of a bioacoustic classifier.*]{.note}
+
+## 9.2 Recommended reading (2/2) {.reading}
+
+Wood, C.M., & Kahl, S. (2024). Guidelines for appropriate use of BirdNET scores and other detector outputs. *Journal of Ornithology* 165(3): 777–782.<br>
+[*Standard methods for converting classifier predictions to putative species detections.*]{.note}
+
+Jacuzzi, G., & Olden, J.D. (2025). Few-shot transfer learning enables robust acoustic monitoring of wildlife communities at the landscape scale. *Ecological Informatics*.<br>
+[*This paper describes how I built the classifier that TNC is currently using in the Olympics. The transfer learning details are not relevant for you, but you will find the classifier evaluation methods helpful.*]{.note}
+
+## Questions?
+
+- Slides and code: [workshop repository]()
+- Contact: *add email*

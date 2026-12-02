@@ -1,0 +1,115 @@
+/*-- scss:defaults --*/
+
+// Palette: forest greens with a warm accent
+$forest:  #1f4e3d;
+$moss:    #4f7d5c;
+$fern:    #e8efe9;
+$amber:   #c9822b;
+
+$body-color: #222;
+$link-color: $moss;
+$presentation-heading-color: $forest;
+$presentation-font-size-root: 24px;
+$presentation-h1-font-size: 1.9em;
+$presentation-h2-font-size: 1.35em;
+
+/*-- scss:rules --*/
+
+// Mermaid labels: undo reveal.js paragraph spacing so text centers in shapes
+.reveal .nodeLabel,
+.reveal .nodeLabel p,
+.reveal .edgeLabel p {
+  margin: 0;
+  line-height: 1.2;
+  text-align: center;
+}
+
+// ----- Section title slides (# headings) -----------------------------
+.reveal .slides section.section-title {
+  text-align: left;
+  padding-top: 18%;
+}
+.reveal .slides section.section-title h1 {
+  color: $forest;
+  border-left: 0.25em solid $amber;
+  padding-left: 0.6em;
+  line-height: 1.15;
+}
+.reveal .kicker {
+  display: block;
+  margin-left: 1.1em;
+  color: $moss;
+  font-size: 0.7em;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+// ----- Overview / agenda slide ---------------------------------------
+.reveal .agenda ol {
+  font-size: 0.78em;
+  line-height: 1.55;
+}
+.reveal .agenda a {
+  color: $body-color;
+  border-bottom: 2px solid $fern;
+  text-decoration: none;
+}
+.reveal .agenda a:hover {
+  border-bottom-color: $amber;
+}
+
+// ----- Placeholders & callouts ----------------------------------------
+.reveal .placeholder {
+  border: 2px dashed $moss;
+  background: $fern;
+  color: $moss;
+  padding: 1.5em;
+  text-align: center;
+  font-size: 0.7em;
+  border-radius: 8px;
+}
+.reveal .takeaway {
+  background: $fern;
+  border-left: 6px solid $amber;
+  padding: 0.5em 0.9em;
+  font-size: 0.85em;
+}
+
+// ----- Footer ---------------------------------------------------------
+.reveal .footer {
+  font-size: 0.45em !important;
+  color: #777;
+}
+.reveal .footer a {
+  color: $moss;
+}
+
+// ----- Script links, demo slides, audio --------------------------------
+.reveal .script-link {
+  font-size: 0.55em;
+  font-family: monospace;
+}
+.reveal .demo {
+  display: inline-block;
+  background: $amber;
+  color: #fff;
+  padding: 0.1em 0.6em;
+  border-radius: 4px;
+  font-size: 0.6em;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.reveal audio {
+  width: 100%;
+}
+.reveal .reading p {
+  font-size: 0.62em;
+  margin-bottom: 0.8em;
+}
+.reveal .reading .note {
+  color: #666;
+}
+
+.reveal .small-output pre code {
+  font-size: 0.8em;
+}
