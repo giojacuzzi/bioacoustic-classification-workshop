@@ -19,8 +19,6 @@ library(readr)
 library(ggplot2)
 theme_set(theme_minimal(base_size = 18))
 
-source("demos/test.R")
-
 # Make every "## ---- name ----" section of the demo scripts available as a chunk
 for (f in list.files(here("demos"), pattern = "\\.R$", full.names = TRUE)) {
   knitr::read_chunk(f)
@@ -346,102 +344,298 @@ Spectrogram<br>`img/spectrogram.png`
 :::
 
 ::: notes
-Now, what exactly is audio data? Sound is just vibrations, a complex waveform, traveling through the air or water over time. A microphone is a sensor that moves in response to these tiny changes in pressure, and the recorder, the ARU, measures that movement thousands of times per second. So audio data, like an mp3 or a "wave" file, is just a long series of numbers over time. We can visualize these numbers directly as a "waveform".
+Once we've organized and backed up our audio data, likely the first thing we want to do is inspect it.
+
+But what exactly is audio data? Sound is just vibrations, a complex waveform, traveling through air or water over time. A microphone is a sensor that moves in response to these tiny changes in pressure, and the recorder, the ARU, measures that movement thousands of times per second, based on its "sampling rate". So audio data, like an mp3 or a "wave" file, is just a series of numbers over time. We can visualize these numbers directly as a "waveform".
 
 Now, this shows us where the recording was louder or quieter, but it doesn't convey anything about the pitch. We can decompose the numbers that represent the complex waveform of a sound and visualize it directly as a "spectrogram", which plots sound energy over time. On the horizontal x-axis here we have time in seconds, and on the y-axis we have the different frequencies, or "pitches", that compose the sound -- going from low to high. The distribution of energy over these different frequencies is shown with the color gradient, such that the brighter it is the more energy exists at that frequency at that point in time.
 :::
-
-[Same views in R: [demos/02_audio_basics.R](/demos/02_audio_basics.R)]{.script-link}
 
 ## 2.2 Working with audio data: sampling rate
 
 **Remember the "Nyquist Rule"** for sampling rate:
 
-- To capture a signal you must sample it at a rate >2x its highest frequency
+- To capture a sound you must sample it at a rate >2x its highest frequency
 
 | Group | Typical frequency range | Minimum sampling rate |
 |:------|:------------------------|:-----------------------|
 | Whales (baleen) | ~10 Hz – 8 kHz | 16 kHz |
-| Primates | ~0.1 – 10 kHz | 20 kHz |
-| Birds | ~0.1 – 16 kHz | 32 kHz |
+| Primates | Up to 10 kHz | 20 kHz |
+| Birds | Up to 16 kHz | 32 kHz |
+| Human hearing | Up to ~20 kHz | 44.1 kHz |
 | Bats (echolocation) | ~10 – 200 kHz | >400 kHz |
+
+::: notes
+A quick aside here that's worth mentioning. The sampling rate, the number of audio measurements our recorder takes per second, determines the frequency of sound that we are able to capture in a recording. To capture a sound completely, you must sample it at a rate at least twice its highest frequency -- this is known as the Nyquist Rule. It's the same concept behind frame rate in movies, where the speed of a car wheel can appear slower depending on how many frames are projected per second.
+
+The key thing to remember here is that your recorders should be set to using a sampling rate that will cover the frequency range of the animals you intend to monitor. For whales with low-frequency calls, 16 kHz may do. For birds, you'll want at least 32 kHz. For bats with high-frequency echolocation, you'll need much higher. And the tradeoff here is that the higher your sampling rate the more data you're recording per second, so the more storage space you'll require. So, just bear this in mind when executing your own monitoring.
+:::
 
 ## 2.3 View an audio file in Raven Annotate
 
-[Demo]{.demo}
-
-Let's open and view an audio file using Raven Annotate
+[Demo]{.demo} - Open and view an audio file using Raven Annotate
 
 - Launch Raven Annotate software
 - Navigate to the file  `data/audio/dawn chorus/chorus_clear.wav`
 - Drag-and-drop the file into the Raven Annotate window
 
-**EX: Dawn chorus, clean recording**
+::: notes
+Now, let's open and view the spectogram for an audio file ourselves using Raven Annotate!
 
-<audio controls src="data/audio/dawn chorus/chorus_clear.wav"></audio>
+Launch Raven Annotate software
+
+Navigate to the file  `data/audio/dawn chorus/chorus_clear.wav`
+
+Drag-and-drop the file into the Raven Annotate window
+
+We see a popup asking for a reference time for when the recording actually started. If our filename uses a standard timestamp convention we can parse that information here. But we just want to inspect this file, so we'll leave "No Reference Time" selected and click OK
+
+<Pause to check attendee progress>
+
+The app loads our sound as a spectrogram, plotting time on the x axis and frequency range on the y
+
+Waveform button
+
+Change color
+
+Adjust brightness and contrast
+
+Adjust resolution window: window size changes the resolution of the spectrogram in time or frequency. A long window sharpens frequency detail while blurring time, and a short window does the opposite. For birds at 32 kHz, 1024 is a good balanced default.
+
+You'll notice that the maximum frequency shown is 16 kHz, which is one half of our sampling rate, following the Nyquist Rule.
+
+We can select part of the recording, play, pause, and stop to replay
+
+This is a recording of a dawn chorus on a clear morning, and there are four bird species present -- the varied thrush, golden-crowned kinglet, western or pacific-slope flycatcher, and the band-tailed pigeon.
+
+We can select a specific sound, and listen back with a bandpass filter
+
+Playback rate -- this is useful for high sounds beyond the range of human hearing
+
+<Pause to check attendee progress>
+:::
 
 ## 2.4 Audio data quality check
 
-- Unexpected gaps in data? Empty files, broken microphone? Clipping?
+Check your data for quality and completeness to guard against ARU malfunction:
 
-## 2.4 Audio data quality check: in R {.scrollable}
+- Empty files
+- Unexpected gaps in the recording schedule
+- "Clipping" (i.e. distortion of recorder data from sounds that are too loud to measure)
 
-```{r aqc-headers}
-#| echo: true
-#| eval: false
-```
+::: notes
+As you begin inspecting your audio data, and throughout the process of working with your data, it's good to conduct quality checks to ensure the information you're working with is what you expect.
 
-```{r aqc-empty}
-#| echo: true
-#| eval: false
-```
+Things to look out for at this stage are:
 
+Empty files, suggesting a malfunctioning microphone or recording unit
+
+Unexpected gaps in the recording schedule, suggesting the ARU was configured incorrectly, ran out of battery or storage, or otherwise malfunctioned
+
+And clipping, which is the saturation of recorder data from sounds that are too loud to measure. This sounds like harsh, loud distortion when listening to a file, and often looks like bright lines of acoustic energy across the frequency spectrum in a spectrogram.
+:::
 
 <!-- =================================================================== -->
 # Analyze audio files with a classifier to produce species predictions {#run-classifier .section-title}
 
 [Section 3]{.kicker}
 
-## 3.X What is a classifier?
+::: notes
+Now that we have some data in our possession, know how to listen and inspect it, and have done some basic quality control, we can analyze it with a classifier to produce species predictions.
+:::
 
-A classifier is a machine learning model that scans audio recordings and, in predefined increments of time, generates a "prediction score" from 0-1 for how strongly it matches each sound it was trained to recognize.
+## 3.1 What is a classifier?
+
+A **classifier** is a machine learning model that scans audio recordings and, in predefined increments of time, predicts a **confidence score** from 0-1 for how strongly it matches each sound it was trained to recognize.
 
 ::: {.placeholder}
 Figure: CNN
 :::
 
 ::: notes
-Under the hood, a classifier is a machine learning model that scans audio recordings and, in predefined increments of time, generates a "prediction score" from 0-1 for how strongly it matches each sound it was trained to recognize.
+But first, what exactly is a classifier?
 
-There are different types of classifiers, but the most common and state-of-the-art style is called a convolutional neural network.
+Under the hood, a classifier is a machine learning model that scans audio recordings and, in predefined increments of time, predicts a "confidence score" from 0-1 for how strongly it matches each sound it was trained to recognize.
+
+There are different types of classifiers, but the most common and state-of-the-art style is called a convolutional neural network. Each input spectrogram is passed through a series of "convolutional" filters that scan the spectrogram identify increasingly abstract features in the data. This is the same way that common AI image recognition works. These features culminate in an embedding that represents the most salient information. Conceptually, you can think of this embedding as the “acoustic fingerprint” of the sound.
+
+Then, a connected neural network has already been trained to associate embedding patterns with unique labels to produce confidence scores.
+
+These scores are the classifier's predictions, where 0 represents a very unlikely detection, 1 a very likely detection, and 0.5 the boundary of decision for the model, according to the data it was trained on.
+
+If you've ever used Merlin on your phone, this is what's happening behind the scenes, and it's generally reporting scores that are predicted with high numbers.
+
+The most performant and accessible pre-trained classifier for birds available at the moment is Cornell's BirdNET model, which supports thousands of bird species. There are other models for different taxa, and it's increasingly feasible to develop custom models yourself for whatever it is you want to monitor. But for the sake of demonstration today, we're going to use BirdNET.
 :::
 
-## 3.1 Analyze audio for species predictions: BirdNET GUI
+## 3.2 BirdNET
 
-[Demo]{.demo}
+**BirdNET** is an avian (and more) bioacoustic classifier developed by the Cornell Lab of Ornithology.
+\
+\
+Primary software tools:
 
-## What is a classifier prediction?
+- **BirdNET-Analyzer GUI** computer app
+- **BirdNET Live** mobile app
+- R package `birdnetR`
+- Python library `birdnet`
 
-- Classifier prediction "score" (0.0–1.0)
-- [**A score is NOT a probability!**]{.fragment}
+::: {.placeholder}
+Figure: BirdNET
+:::
 
-## 3.2 Predictions at scale: Analyzing multiple files with BirdNET
+*Kahl S., et al. 2021. BirdNET: A deep learning solution for avian diversity monitoring. https://doi.org/10.1016/j.ecoinf.2021.101236*
 
-- Multithreading primer
-- EX: Process entire test data directory
+::: notes
+There are many different ways that you can run BirdNET, including on your phone or natively in R or Python, but the easiest method with full feature support is the BirdNET GUI computer app, which stands for Graphical User Interface
+:::
 
-```{bash run-birdnet}
+## 3.3 Analyze audio for species predictions: BirdNET-Analyzer GUI
+
+[Demo]{.demo} - Open and analyze our audio file using **BirdNET-Analyzer GUI**
+
+- Launch **BirdNET-Analyzer GUI** software
+- Drag-and-drop `data/audio/dawn chorus/chorus_clear.wav` into the BirdNET-Analyzer window
+- Click "Analyze"
+
+::: {.flowchart}
+```{dot}
+digraph {
+  rankdir=LR
+  node [style=filled, width="0.5", margin="0.3,0.3", fontsize=12]
+  audio       [label="Audio\ndata",          shape=cylinder, fillcolor="#cfe3f2"]
+  classifier  [label="Classifier (BirdNET)",          shape=diamond,  fillcolor="#faf0d0"]
+  predictions [label="Predictions",         shape=cylinder, fillcolor="#cfe3f2"]
+  audio -> classifier -> predictions
+}
+```
+:::
+
+::: notes
+So, let's open and analyze our audio file using the BirdNET-Analyzer GUI.
+
+First, launch the BirdNET-Analyzer app. It may time some time to open.
+
+Once it does, you'll see a window with a series of tabs for different functions that the app supports. For now, we're just analyzing a single file, so we'll leave it on "Single analysis"
+
+Like before, let's drag and drop our dawn chorus recording into the app.
+
+The app will generate a spectrogram and waveform for the file.
+
+There are a lot of settings you can configure in the dropdown windows, but we'll leave these at their default for now and just scroll down to click the "Analyze" button.
+
+After a few seconds, the BirdNET classifier will report back with its predictions.
+
+And we see several predictions that have successfully identified species in the recording -- the flycatcher, the thrush, and the kinglet.
+
+However, you may notice that the band-tailed pigeon isn't present, and we have a prediction for the great horned owl!
+:::
+
+## 3.4 What is a classifier prediction?
+
+Classifiers generate *predictions* with associated "confidence scores" (0.0–1.0)
+
+Score is **often, but not always** correlated with presence
+
+But, **scores are NOT probabilities**!
+
+Instead, they reflect acoustic similarity from the classifier's perspective (according to its original training data).
+
+::: notes
+Now, I want us to focus on defining what a classifier prediction actually is.
+
+Classifiers generate predictions with associated confifdence scores, and score is often, but not always, correlated with presence.
+
+So, a score of 0.99 may very well be a true species detection, while a score of 0.1 may not.
+
+But, scores are NOT probabilities! A score of 0.99 is not 99% likely to be a true positive.
+
+Instead, scores reflect acoustic similarity according to the classifier's perspective, according to its original training data.
+
+If a classifier was never trained to recognize a particular species or vocalization, or it has no training experience with your unique acoustic environment, it can and will produce errors.
+
+And we already see an example of this with the Great Horned Owl prediction. In the context of this busy dawn chorus recording, the classifier appeared to have confused the band tailed pigeon for a great horned owl!
+
+So, understanding how to interpret confidence scores in the context of your data is critical.
+
+If we look back at our results, were we to only consider scores above 0.7, for example, we would avoid the incorrect owl detection, but we would also miss several flycatcher and thrush vocalizations.
+:::
+
+## 3.5 Predictions at scale: Batch analysis
+
+To process many files at once, use **batch analysis**.
+
+\
+[Demo]{.demo} - Let's open and analyze an entire directory of audio data using **BirdNET-Analyzer GUI**
+
+- Select "Batch analysis" tab
+- Click "Select input directory (recursive)" and select `data/audio`
+- Click "Select output directory" and select `output`
+- Set the "Threads" parameter (see below)
+- Click "Analyze"
+
+\
+Multithreading
+
+- Threads: number of independent CPU cores available to process in parallel (simultaneously)
+  - Set to your computer's maximum physical cores minus 1
+- Determine your CPU cores:
+  - Mac - in Terminal, run `sysctl hw.physicalcpu`
+  - Windows - in Command Prompt, run `wmic cpu get NumberOfCores`
+
+::: notes
+To see how this plays out across a few common scenarios, let's analyze some more examples.
+
+In reality, you're rarely going to be processing your data one file at a time. Instead, you'll have a collection of many individual files to process at scale. This is where batch analysis comes in.
+
+Returning to the BirdNET-Analyzer GUI, let's select the "Batch analysis" tab.
+
+Then, let's select our input directory as `data/audio`... the GUI will show the files it found.
+
+<Ensure attendees are caught up>
+
+Then let's select our output directory as `output`.
+
+<Ensure attendees are caught up>
+
+Now, batch analysis takes advantage of how our computers have multiple processing units, or "cores", that can each independently do tasks at the same time. We call each independent task a "thread", and we need to let BirdNET know how many cores we have that it can use.
+
+If we set this at 1, we're forcing our computer to analyze every file in series, and it's going to take a very long time to churn through all of that data one file at a time. So, we use threads to parallelize the process and finish the analyses much faster.
+
+We can determine how many cores are available by running a special command in either Terminal or the Command Prompt, depending on your operating system.
+
+<Return to slide>
+
+For macs, launch the Terminal application and run this sys ctl command.
+For windows, launch the Command Prompt, and run this wmic cpu command.
+
+<Ensure attendees are caught up>
+
+Now keep this number in mind, and return to the GUI.
+
+For the threads parameter, we're going to specify your number of available cores, minus one. So if you have 4 cores, use 3 threads. If you have 8 cores, use 7. The reason we leave 1 core unassigned is so that our computer can use it to do other tasks while we're analysizing our data, like interacting with the GUI and running other applications.
+
+For the batch size parameter, we're going to leave this at 1. This is the number of spectrograms a thread can process in parallel, and it's only useful on a machine with a dedicated GPU.
+
+<Ensure attendees are caught up>
+
+Last thing, notice how there is a section labeled "Output settings". This controls how your predictions are formatted in the output directory. Let's leave this as "Raven selection table" so we can open our predictions directly in Raven Annotate.
+
+Now that we're all set, we can go ahead and click "Analyze".
+
+And if all went well, you should now have several folders under your output directory containing your prediction files.
+
+<Ensure attendees are caught up>
+:::
+
+## 3.3 Prediction data quality check
+
+- Unexpected gaps in the data? Empty files?
+
+```{r pqc-match}
 #| echo: true
 #| eval: false
-#| file: !expr here::here("demos", "03_run_birdnet.sh")
 ```
-
-## 3.2 Multithreading primer
-
-- One thread analyzes one file at a time
-- *N* threads analyze up to *N* files in parallel
-- How many cores do you have? `parallel::detectCores()`
-- Leave a core or two free; more threads also means more memory
 
 ## The bioacoustic workflow: From audio recordings to species detections
 
@@ -463,15 +657,6 @@ digraph {
 ::: notes
 Placeholder.
 :::
-
-## 3.3 Prediction data quality check
-
-- Unexpected gaps in the data? Empty files?
-
-```{r pqc-match}
-#| echo: true
-#| eval: false
-```
 
 <!-- =================================================================== -->
 # Challenges to classifier accuracy {#challenges .section-title}

@@ -5,6 +5,7 @@ $forest:  #1f4e3d;
 $moss:    #4f7d5c;
 $fern:    #e8efe9;
 $amber:   #c9822b;
+$blue:    #3399ff;
 
 $body-color: #222;
 $link-color: $moss;
@@ -91,7 +92,7 @@ $presentation-h2-font-size: 1.35em;
 }
 .reveal .demo {
   display: inline-block;
-  background: $amber;
+  background: $blue;
   color: #fff;
   padding: 0.1em 0.6em;
   border-radius: 4px;
