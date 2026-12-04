@@ -375,9 +375,9 @@ The key thing to remember here is that your recorders should be set to using a s
 
 [Demo]{.demo} - Open and view an audio file using Raven Annotate
 
-- Launch Raven Annotate software
-- Navigate to the file  `data/audio/dawn chorus/chorus_clear.wav`
-- Drag-and-drop the file into the Raven Annotate window
+1. Launch Raven Annotate software
+2. Navigate to the file  `data/audio/dawn chorus/chorus_clear.wav`
+3. Drag-and-drop the file into the Raven Annotate window
 
 ::: notes
 Now, let's open and view the spectogram for an audio file ourselves using Raven Annotate!
@@ -421,7 +421,8 @@ Check your data for quality and completeness to guard against ARU malfunction:
 
 - Empty files
 - Unexpected gaps in the recording schedule
-- "Clipping" (i.e. distortion of recorder data from sounds that are too loud to measure)
+- "Clipping" (distortion of recorder data from sounds that are too loud to measure)
+- "DC offset" (unbalanced waveform resulting in popping sound during playback)
 
 ::: notes
 As you begin inspecting your audio data, and throughout the process of working with your data, it's good to conduct quality checks to ensure the information you're working with is what you expect.
@@ -432,7 +433,13 @@ Empty files, suggesting a malfunctioning microphone or recording unit
 
 Unexpected gaps in the recording schedule, suggesting the ARU was configured incorrectly, ran out of battery or storage, or otherwise malfunctioned
 
-And clipping, which is the saturation of recorder data from sounds that are too loud to measure. This sounds like harsh, loud distortion when listening to a file, and often looks like bright lines of acoustic energy across the frequency spectrum in a spectrogram.
+Clipping, which is the saturation of recorder data from sounds that are too loud to measure. This sounds like harsh, loud distortion when listening to a file, and often looks like bright vertical lines of acoustic energy across the frequency spectrum in a spectrogram.
+
+And finally DC offset, which can occur when microphone capsules or recorders are not correctly calibrated. This sounds like a brief pop or click when playing a file, and looks like a bright horizontal line of acoustic energy over time near the lowest frequency in a spectrogram.
+
+Empty files and unexpected gaps are almost certainly critical issues that may require you to alter your analysis of the data.
+
+Clipping and DC offset, on the other hand, are mostly nuisance issues that won't impact your analyses, as long as clipping is infrequent and all your ARUs are configured to record at the same level.
 :::
 
 <!-- =================================================================== -->
@@ -494,9 +501,9 @@ There are many different ways that you can run BirdNET, including on your phone 
 
 [Demo]{.demo} - Open and analyze our audio file using **BirdNET-Analyzer GUI**
 
-- Launch **BirdNET-Analyzer GUI** software
-- Drag-and-drop `data/audio/dawn chorus/chorus_clear.wav` into the BirdNET-Analyzer window
-- Click "Analyze"
+1. Launch **BirdNET-Analyzer GUI** software
+2. Drag-and-drop `data/audio/dawn chorus/chorus_clear.wav` into the BirdNET-Analyzer window
+3. Click "Analyze"
 
 ::: {.flowchart}
 ```{dot}
@@ -566,13 +573,13 @@ If we look back at our results, were we to only consider scores above 0.7, for e
 To process many files at once, use **batch analysis**.
 
 \
-[Demo]{.demo} - Let's open and analyze an entire directory of audio data using **BirdNET-Analyzer GUI**
+[Demo]{.demo} - Open and analyze an entire folder of audio data using **BirdNET-Analyzer GUI**
 
-- Select "Batch analysis" tab
-- Click "Select input directory (recursive)" and select `data/audio`
-- Click "Select output directory" and select `output`
-- Set the "Threads" parameter (see below)
-- Click "Analyze"
+1. Select "Batch analysis" tab
+2. Click "Select input directory (recursive)" and select `data/audio`
+3. Click "Select output directory" and select `output/predictions`
+4. Set the "Threads" parameter (see below)
+5. Click "Analyze"
 
 \
 Multithreading
@@ -594,7 +601,7 @@ Then, let's select our input directory as `data/audio`... the GUI will show the 
 
 <Ensure attendees are caught up>
 
-Then let's select our output directory as `output`.
+Then let's select our output directory as `output/predictions`.
 
 <Ensure attendees are caught up>
 
@@ -623,39 +630,116 @@ Last thing, notice how there is a section labeled "Output settings". This contro
 
 Now that we're all set, we can go ahead and click "Analyze".
 
-And if all went well, you should now have several folders under your output directory containing your prediction files.
+And if all went well, you should now have several folders under your output directory containing your prediction files, as well as a `BirdNET_analysis_params` table that details the settings you used for your analysis.
 
 <Ensure attendees are caught up>
 :::
 
-## 3.3 Prediction data quality check
+## 3.6 Viewing predictions in Raven Annotate
 
-- Unexpected gaps in the data? Empty files?
+[Demo]{.demo} - Inspect your predictions (Raven selection table files) using **Raven Annotate**.
 
-```{r pqc-match}
-#| echo: true
-#| eval: false
-```
-
-## The bioacoustic workflow: From audio recordings to species detections
-
-::: {.flowchart}
-```{dot}
-digraph {
-  rankdir=LR
-  node [style=filled, width="0.5", margin="0.3,0.3", fontsize=12]
-  audio       [label="Audio\ndata",          shape=cylinder, fillcolor="#cfe3f2"]
-  classifier  [label="Classifier",          shape=diamond,  fillcolor="#faf0d0"]
-  predictions [label="Predictions",         shape=cylinder, fillcolor="#cfe3f2"]
-  threshold   [label="Detection\nthreshold", shape=diamond,  fillcolor="#faf0d0"]
-  detections  [label="Species\ndetections", shape=cylinder,  fillcolor="#d6ead2"]
-  audio -> classifier -> predictions -> threshold -> detections
-}
-```
-:::
+1. In Raven Annotate, select File > Import... > Import Raven Pro Table
+2. Navigate to `output/predictions/dawn chorus/chorus_clear.BirdNET.selection.table.txt`
+3. Raven Annotate will automatically load the audio data and the associated predictions
 
 ::: notes
-Placeholder.
+Let's take a look at what BirdNET predicted by inspecting our selection table files in Raven Annotate.
+
+In Raven Annotate, select File > Import... > Import Raven Pro Table
+
+Navigate to `output/predictions/dawn chorus/chorus_clear.BirdNET.selection.table.txt`
+
+Raven Annotate will automatically load the audio data and the associated predictions
+
+<Ensure attendees are caught up>
+
+Now, we can see the 3-second windows in which BirdNET generated predictions. Below we have the selection table data, and the ID number of each prediction matches the number of the box outlining part of the spectrogram above. This matches what we saw when running our initial single file analysis.
+
+We can look at a real survey example to get an idea of what this looks like in practice (`survey example`).
+:::
+
+## 3.7 Prediction data: quality check
+
+Use R to check for quality and completeness of prediction data across files
+
+\
+Quality checks:
+
+- Missing files?
+- Unexpected gaps in the data?
+
+[Script: [demos/predictions_qc.R](/demos/predictions_qc.R)]{.script-link}
+
+::: notes
+Now, after we've processed our audio data, potentially many hours of data across many sites, we'll want to look at some summary statistics to understand what the classifier is predicting and to perform some quality checks.
+
+I've provided some useful inspection and diagnostic scripts in R, and I'm going to step through these myself as an example.
+
+First, let's ensure that there are no audio files missing an associated prediction file, which would suggest analysis failed or skipped.
+
+Next, let's ensure there are no files with zero predictions. This could either indicate true silence, or potentially a problem with the audio or analysis.
+:::
+
+## 3.7 Prediction data: summary
+
+Use R to summarize your prediction data across files
+
+\
+Summary inspection, such as:
+
+- How many species predictions overall, and at what confidence scores?
+- How many above a given score threshold?
+- How many per file, site?
+
+[Script: [demos/predictions_summary.R](/demos/predictions_summary.R)]{.script-link}
+
+::: notes
+Now, to get a sense of what the classifier is finding in our data, we can calculate some simple summary statistics, such as:
+
+How many species were predicted overall? And what species were they?
+
+Note that some of these are suspect: Iberian Green Woodpecker, Eastern Towhee
+
+And at what confidence scores?
+
+How many predictions are there above a given score threshold?
+
+How many total predictions are there per file, or perhaps per recording location?
+
+And finally, how many predictions per species per file?
+
+It's really up to you how you want to inspect your data and for what purpose, but the key thing to remember at this stage is we are looking at classifier predictions, not species detections!
+:::
+
+## 3.6 Viewing predictions in Raven Annotate (continued)
+
+[Demo]{.demo} - Inspect your predictions (Raven selection table files) using **Raven Annotate**.
+
+- In Raven Annotate, select File > Import... > Import Raven Pro Table
+- Navigate to another selection table file
+- Raven Annotate will automatically load the audio data and the associated predictions
+
+::: notes
+Returning to Raven Pro, let's take a closer look at some of the other audio recordings we have, starting with `chorus_rain`
+
+`chorus_rain` - We have five species here: the american robin, golden-crowned kinglet, western flycatcher, dark-eyed junco, and pacific wren. The classifier was only able to identify the junco and wren, missing the kinglet, flycatcher, and robin, and we see a false detection for the marbled murrelet. This is a good example of how noisy environments can be challenging, especially when it comes false NEGATIVES. We are missing quite a few species here.
+
+`great horned owl` - This is a nice, clean, loud recording of a great horned owl, and the classifier produces a very confident and correct prediction here.
+
+`band tailed pigeon` - But, we can also see very highly confident false positive predictions, in this case the model confusing the owl with the pigeon.
+
+`pileated_near` - again, a clear and loud recording produces a very strong prediction
+`pileated_far` - distance and reduced signal-to-noise ratio yields less confident predictions, also a spurious one!
+`pileated_drum` - depending on how the classifier was trained, it can recognize not only vocalizations, but any other kind of sound as well, such as a drum. but again, we have a suprious detection!
+`flicker` - in some cases, different species that exhibit similar vocalizations can induce confusion in the classifier. separation is fair here, but keep an eye out
+
+`rain` - no detections, good!
+`truck_reverse` - confusion with northern saw whet owl, the classifier was never trained to recognize this sound, and so it makes it's best guess
+`yarder` - a logging yarder used to produce very confidence false positives for the northern pygmy owl, but model improvements have resolved this!
+
+`murrelet present` - good job, despite interference from pacific wren
+`murrelet absent` - highly confident confusion with varied thrush! so, even very strict thresholding is not sufficient to prevent false positives!
 :::
 
 <!-- =================================================================== -->
@@ -663,33 +747,250 @@ Placeholder.
 
 [Section 4]{.kicker}
 
-## 4. Challenges to classifier accuracy
+::: notes
+This brings us to the challenges to classifier accuracy that you will need to overcome.
+:::
+
+## 4.1 Challenges to classifier accuracy
+
+The acoustic environment
+
+- Structural complexity and **false negative** rate are correlated
+
+The wildlife community
+
+- Species (acoustic) richness and **false positive** rate rate are correlated
+
+::: notes
+One challenge to consider is the acoustic environment itself. Sound propagates throughout an area depending on the arrangement and reflectivity of its surfaces. A vocalization will travel through a dense, wet rainforest much differently than an open field in summer, or even an open field in winter with snow on the ground.
+
+A past study I did in the rainforest of the olympic peninsula showed that there is a positive relationship between the structural complexity of the environment and false negative rate, such that surveys at sites with more heterogeneous habitat structure tended to miss more species. So, a more acoustically complex environment results in more opportunities for a signal to be attenuated due to sound absorption, reverberation, or ambient noise.
+
+In addition, geophonic or anthropogenic noise like rushing water, rain, wind, traffic, or aircraft can reduce the clarity, or signal-to-noise ratio, of wildlife vocalizations.
+
+Another challenge to consider is the acoustics of the surrounding wildlife community. That same study found a relationship between species richness and false POSITIVE rate, such that sites with more species tended to produce more false alarms. And this is intuitive, because increased vocalization of different birds creates more opportunities for signal confusion.
+:::
+
+## 4.1 Challenges to classifier accuracy: "domain shift"
+
+**"Domain shift"** is the change in performance incurred when a classifier is applied to an environment different than the one it was trained on.
+\
+\
+Primary challenges to pre-trained classifiers:
+
+1. Novel signals the model has no previous “knowledge” of
+2. Similar signals that are presented in a new acoustic context
+
+::: {.placeholder}
+Figure: Domain shift
+:::
+
+::: notes
+Ultimately, most of challenges to classifier accuracy can be attributed to domain shift.
+
+**"Domain shift"** is the change in performance incurred when a classifier is applied to an environment different than the one it was trained on.
+
+Models like BirdNET are trained primarily on a “source domain” of high-quality focal recordings that are often weakly labeled.
+
+By contrast, a real-world “target domain” is comprised of passive ambient soundscape recordings that contain many novel signals.
+
+So, biases in the original training data manifest as errors when applying a pre-trained model to a new domain, and these errors tend to arise from two primary challenges:
+
+1. Novel signals the model has no previous “knowledge” of, and
+2. similar signals that are presented in a new acoustic context.
+:::
+
+## 4.2 Consequences in applied monitoring
+\
+\
+False positive (type I) → wasted conservation resources
+\
+\
+False negative (type II) → habitat destruction
+\
+\
+Either error → biased estimates of occurrence and diversity
+
+::: notes
+And this domain shift can have real consequences in an applied scenario.
+
+A false positive detection can waste conservation resources by diverting attention towards false alarms.
+
+A false negative in a working forest like this can mean the difference between habitat protection and destruction.
+
+And at the community level, any errors can bias our analyses of species habitat use and diversity.
+:::
+
+## The bioacoustic workflow: From audio recordings to species detections
+
+How can we ensure accuracy when interpreting **predictions** as **detections**?
+\
+\
+Use a series of rigorous and scientifically-informed filters:
+
+1. **Geographic location**: Limit classifier to species known to inhabit the area. See BirdNET's "Custom species list" or "Species by location" filters in Batch analysis.
+2. **Detection threshold**: Naive or probabilistic
+3. **Human review**: The "gold standard" for accuracy
+
+::: {.flowchart}
+```{dot}
+digraph {
+  rankdir=LR
+  nodesep=0.9
+  node [style=filled, width="0.5", margin="0.3,0.3", fontsize=12]
+  audio       [label="Audio\ndata",          shape=cylinder, fillcolor="#cfe3f2"]
+  classifier  [label="Classifier",          shape=diamond,   fillcolor="#faf0d0"]
+  predictions [label="Predictions",         shape=cylinder,  fillcolor="#cfe3f2"]
+  threshold   [label="Detection\nthreshold", shape=box, fillcolor="#f2bdbd"]
+  detections  [label="Species\ndetections", shape=cylinder,  fillcolor="#d6ead2"]
+  geofilter   [label="Geographic\nfilter",  shape=box,       fillcolor="#f2bdbd"]
+  review      [label="Human\nreview",       shape=box,       fillcolor="#f2bdbd"]
+  audio -> classifier -> predictions -> threshold -> review -> detections
+  { rank=same; classifier -> geofilter [dir=back, style=dashed] }
+}
+```
+:::
+
+::: notes
+So naturally the question becomes: how can we mitigate these challenges and ensure accuracy when interpreting our predictions as putative species detections?
+
+Best practice tells us to use a series of rigorous and scientifically-informed filters.
+
+First, we can filter by geographic location. We can limit the classifier's list of species under consideration to only those known to inhabit our study area, by using species distribution maps, historical records, and the literature.
+
+BirdNET actually supports providing a custom species list, or filtering species by location, under the batch analysis tab. <demonstrate>
+
+Second, we can take advantage of the weight a classifier assigns to a given prediction through its confidence score, and apply some sort of detection threshold. This could be a predetermined, naive threshold like 0.75, or it could be a more rigorous probabilistic threshold. We'll discuss both of these approaches in detail.
+
+Finally, we can filter with good old-fashioned human review. You might be thinking, "aren't we using a classifier to bypass human review in the first place?" And I would urge you to think of the classifier not as a replacement for a human, but as a supercharged assistant that can help you sort through the data extremely efficiently to find what matters faster. If we work together with the classifier, the actual number of predictions that need to be manually reviewed by a human will be dramatically reduced. And ultimately, this filter is the gold standard for accuracy, and there must be a human in the loop somewhere along our processing pipeline to ensure reliability.
+:::
+
+<!-- =================================================================== -->
+# Converting predictions into putative detections: Naive thresholding {#detections .section-title}
+
+[Section 5]{.kicker}
+
+::: notes
+So, at this point we've taken our raw audio data and generated predictions. The simplest approach to converting these into putative species detections is with naive thresholding.
+:::
+
+## 5.1 Naive thresholding
+
+A **naive threshold** is a predefined score value above which a prediction is assumed to be a true positive detection (e.g. 0.5, reflecting the classifier's "decision boundary")
+
+A naive threshold can dramatically reduce the number of predictions to review
+
+::: {.flowchart}
+```{dot}
+digraph {
+  rankdir=LR
+  nodesep=0.9
+  node [style=filled, width="0.5", margin="0.3,0.3", fontsize=12]
+  audio       [label="Audio\ndata",          shape=cylinder, fillcolor="#cfe3f2"]
+  classifier  [label="Classifier",          shape=diamond,   fillcolor="#faf0d0"]
+  predictions [label="Predictions",         shape=cylinder,  fillcolor="#cfe3f2"]
+  threshold   [label="Naive\ndetection\nthreshold", shape=box, fillcolor="#f2bdbd"]
+  detections  [label="Species\ndetections", shape=cylinder,  fillcolor="#d6ead2"]
+  review      [label="Human\nreview",       shape=box,       fillcolor="#f2bdbd"]
+  audio -> classifier -> predictions -> threshold -> review -> detections
+}
+```
+:::
+
+::: notes
+A **naive threshold** is a predefined score value above which a prediction is assumed to be a true positive detection. This could be something like 0.5, reflecting the classifier's "decision boundary" between a more or less likely match, or something more conservative like 0.9.
+
+By using a threshold we dramatically reduce the amount of audio data, in other words, the number of predictions, that need to be reviewed.
+:::
+
+## 5.2 Naive thresholding and human review
+
+Example workflow for human review:
+
+1. Filter for all predictions with score above the threshold
+2. Sort the predictions by descending score value
+3. Manually review audio data for every putative detection until a true positive is confirmed, or a predefined minimum score is reached (e.g. 0.5)
+4. Save verified detections (and nondetections)
+
+::: notes
+So, an example workflow would begin by filtering for all our predictions that have a score above our chosen threshold.
+
+Next, we can sort those predictions by descending score value, so that the ones most likely to contain a true positive detection are presented first, and the least likely detections are reviewed last.
+
+Then, we manually review the associated audio data for each putative detection until we find a definitive true positive. If we do, we've confirmed that the species is present at the site, and we can move on. If we don't find a true positive, we keep reviewing predictions through that descending list until there are no more to review, or we reach a predefined minimum score for consideration.
+
+After doing this for a given species, we then save our verified detections and nondetections for use moving forward.
+:::
+
+## 5.1 Naive thresholding and human review (continued)
+
+[Demo]{.demo} - Review predictions for X using a naive threshold of Y.
+
+1. Generate prediction segments for review
+    a. Select the **Segments** tab in BirdNET-Analyzer GUI
+    b. Set `data/audio/survey example` as the audio directory.
+    c. Set `output/predictions/survey example` as the result directory.
+    d. Set `output/segments` as the output directory.
+2. Review the segments
+    a. Select the **Review** tab
+    b. Select `output/segments` as the input directory.
+    c. Explore the review controls
+
+\
+\
+Review protocol:
+- TODO: resources like PFG, rules of thumb
+
+::: notes
+We're going to step through an example of this workflow in practice.
+:::
+
+## 5.2 Naive thresholding: tradeoffs
+
+No classifier is perfect
+\
+\
+Therefore, threshold choice is a tradeoff
+
+- Higher → less to review, but fewer detections
+- Lower → more to review, but more detections
+
+\
+\
+What should inform threshold choice?
+
+- Minimize false positives/negatives
+  - e.g. biodiversity survey versus vocal behavior analysis
+- Available effort for human review
+
+\
+\
+Consider variable naive thresholds based on species priority (e.g. lower threshold for high priority)
+
+::: notes
+Now, in a perfect world, our classifier would show complete separation between positive and negative samples: all recordings with a species would generate a 1, and all recordings without a 0. In this hypothetical case, there is no need for human review at all.
+
+But no classifier is perfect, and therefore, our choice of threshold is a tradeoff.
+
+If we set it higher, say a from a 0.5 to a 0.75, or a 0.9, the proportion of predictions that are true positives will increase, and we will have less to review, but we will also have fewer detections overall, in other words, more false negatives.
+
+If we set the threshold lower, the inverse occurs: we get more false positives and more to review, but more detections and fewer false negatives.
+
+So, what should inform our choice of threshold? Whether or not we want to place more importance on false positives versus false negatives, and how we can balance that with our available effort for human review. Some studies like a broad biodiversity survey over time may want to guard against false positives, while an analysis of the vocal behavior of a particular species or a survey for rare or cryptic species may want to reduce false negatives.
+
+Of course, you can use variable thresholds based on your priorities. Perhaps you use a lower threshold for rare species of conservation concern, ensuring that you don't miss any potential detections, and a higher threshold for common species that are abundant or of low priority.
+:::
 
 <!-- =================================================================== -->
 # Evaluating classifier performance {#evaluation .section-title}
 
-[Section 5]{.kicker}
+[Section 6]{.kicker}
 
-## 5. Evaluating classifier performance
+::: notes
+This brings us to the topic of classifier performance. Ultimately, how you decide to use a classifier for a given species is heavily influenced by how well it is able to recognize that species in your audio data.
+:::
 
-- How to create a multi-class test dataset
-- Measuring performance (precision, recall, PR AUC); R script example
-- Precision vs recall tradeoff
-
-[Script: [demos/05_evaluate_performance.R](/demos/05_evaluate_performance.R)]{.script-link}
-
-## 5. How to create a multi-class test dataset
-
-- Randomly sample clips from your recordings (across sites, dates, times of day)
-- Annotate **every** species present in each clip
-- Run the classifier and keep the score for **every** class in every clip
-- Result: one row per clip × species, with a score and true presence/absence
-
-```{r eval-load}
-#| echo: true
-```
-
-## 5. Measuring performance
+## 5.1 Classifier performance
 
 $$
 \text{Precision} = \frac{TP}{TP + FP}
@@ -697,9 +998,24 @@ $$
 \text{Recall} = \frac{TP}{TP + FN}
 $$
 
+Peformance at a single threshold:
+
 - **Precision:** of the predictions I keep, how many are correct?
-- **Recall:** of the real vocalizations, how many did I find?
-- **PR AUC:** performance across *all* thresholds, as one number
+- **Recall (sensitivity):** of the real vocalizations, how many did I find?
+
+Performance across all possible thresholds:
+
+- **Precision-recall AUC:** average performance across *all* thresholds (often computed as "average precision")
+
+[Script: [demos/05_evaluate_performance.R](/demos/05_evaluate_performance.R)]{.script-link}
+
+```{r eval-load}
+#| echo: true
+```
+
+::: notes
+While you may not need to quantify performance for your particular study, understanding the concepts behind classifier accuracy is essential.
+:::
 
 ## 5. R script example {.scrollable}
 
@@ -732,81 +1048,44 @@ $$
 :::
 ::::
 
-
-<!-- =================================================================== -->
-# Converting predictions into putative detections {#detections .section-title}
-
-[Section 6]{.kicker}
-
-## 6.1 Workflow visualization: Converting predictions into (putative) detections
-
-```{mermaid}
-flowchart LR
-  A["Predictions<br>(scores)"] --> B["Decision rule<br>(threshold)"]
-  B --> C["Putative<br>detections"]
-  C --> D["Human<br>review"]
-  D --> E["Verified<br>detections"]
-  classDef active fill:#c9822b,color:#fff,stroke:#c9822b
-  class B,C active
-```
-
-## 6.1 Converting predictions into (putative) detections
-
-**EX script: Hour-long file containing many vocalizations**
-
-```{r naive-load}
-#| echo: true
-```
-
-[Script: [demos/06a_naive_thresholding.R](/demos/06a_naive_thresholding.R)]{.script-link}
-
-## 6.1 Naive thresholding
-
-```{r naive-threshold}
-#| echo: true
-```
-
-## 6.1 Manual review! "Human in the loop"! {.scrollable}
-
-- Every putative detection is checked by a person
-- Export candidates to Raven, listen, and mark each correct / incorrect
-
-```{r naive-export-review}
-#| echo: true
-#| eval: false
-```
-
-## 6.1 Reducing review time
-
-```{r naive-review-effort}
-#| echo: true
-```
-
-::: {.takeaway .fragment}
-Higher threshold → less to review, but more missed vocalizations ([recall the precision–recall tradeoff](#precision-vs-recall))
-:::
-
 ## 6.1 Limits of scalability
 
 - Naive thresholding may be acceptable at small scales…
 - …but review effort grows linearly with the number of predictions
 
+Limitations of scalability - What if you want to detect many species? For many sites? what if you need detections over time (eg multiple “visits” for occupancy model)? What if you are studying vocalization behavior (eg call rate)?
+
+```{r naive-load}
+#| include: false
+```
+
+```{r naive-threshold}
+#| include: false
+```
+
+```{r naive-review-effort}
+#| include: false
+```
+
 ```{r naive-scaling}
 #| echo: true
 ```
 
-## 6.1 Workflow visualization: Naive detection thresholding
+## 5. Evaluating classifier performance
 
-```{mermaid}
-flowchart LR
-  A["All predictions"] --> B["Keep score ≥ threshold"]
-  B --> C["Review EVERY<br>retained prediction"]
-  C --> D["Verified<br>detections"]
-  N["Review effort grows with<br>the number of predictions"] -.- C
-  classDef active fill:#c9822b,color:#fff,stroke:#c9822b
-  classDef note fill:#fff,stroke:#999,stroke-dasharray: 4 4
-  class C active
-  class N note
+- How to create a multi-class test dataset
+- Measuring performance (precision, recall, PR AUC); R script example
+- Precision vs recall tradeoff
+
+## 5. How to create a multi-class test dataset
+
+- Randomly sample clips from your recordings (across sites, dates, times of day)
+- Annotate **every** species present in each clip
+- Run the classifier and keep the score for **every** class in every clip
+- Result: one row per clip × species, with a score and true presence/absence
+
+```{r eval-load}
+#| echo: true
 ```
 
 ## 6.2 Detections at scale: Probabilistic thresholding
