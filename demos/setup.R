@@ -1,7 +1,10 @@
-# config.R ------------------------------------------------------------------------------
+################################################################################
 # Global configuration, packages, data, and helper functions sourced by the demo scripts
+# Author: Giordano Jacuzzi, 2026
+# 
+################################################################################
 
-# Load required packages (automatically install any missing) ----------------------------
+# Load required packages (automatically install any missing) -------------------
 
 if (!exists("pkgs", envir = .GlobalEnv)) {
   message("Loading required packages (automatically installing any missing)")
@@ -13,6 +16,8 @@ if (!exists("pkgs", envir = .GlobalEnv)) {
     # statistics
     "PRROC",            # classifier performance evaluation
     # utility
+    "janitor",          # data cleaning and formatting
+    "here",             # directory navigation
     "crayon",           # console warnings
     "progress"          # dynamic progress bar
   )
@@ -23,7 +28,7 @@ if (!exists("pkgs", envir = .GlobalEnv)) {
   }))
 }
 
-# Helper functions --------------------------------------------------------------------------------
+# Helper functions -------------------------------------------------------------
 
 # Confidence score to logit scale (i.e. `qlogis`)
 conf_to_logit = function(c) {
@@ -36,10 +41,24 @@ logit_to_conf = function(l) {
   return(1 / (1 + exp(-l)))
 }
 
-# Set ggplot theme -----------------------------------------------------------------------
+# Simulate species data for demonstration
+simulate_eval_data = function(seed = 1,
+                              n = 100,
+                              b0 = -4, # intercept (log-odds of true positive at score = 0)
+                              b1 =  8 # slope (log-odds per unit score)
+                              ){
+  set.seed(seed)
+  eval_data = tibble(
+    score = rbeta(n, shape1 = 1.2, shape2 = 1.5)
+  ) %>% mutate(
+    presence = rbinom(n, size = 1, prob = plogis(b0 + b1 * score))
+  ) %>% arrange(score)
+}
 
-theme_sleek <- function(base_size = 11, base_family = "") {
-  half_line <- base_size/2
+# Set ggplot theme -------------------------------------------------------------
+
+theme_sleek = function(base_size = 11, base_family = "") {
+  half_line = base_size/2
   theme_light(base_size = base_size, base_family = base_family) +
     theme(
       panel.grid.major = element_blank(),
@@ -60,5 +79,4 @@ theme_sleek <- function(base_size = 11, base_family = "") {
       plot.subtitle = element_text(colour = "grey30", size = rel(.85))
     )
 }
-
 theme_set(theme_sleek())

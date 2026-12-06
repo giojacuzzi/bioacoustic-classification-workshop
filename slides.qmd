@@ -94,9 +94,9 @@ Placeholder.
 digraph {
   rankdir=LR
   node [style=filled, width="0.5", margin="0.3,0.3", fontsize=12]
-  audio      [label="Audio\ndata",         shape=cylinder, fillcolor="#cfe3f2"]
-  processing [label="?",                   shape=circle,   fillcolor="#ffffff"]
-  detections [label="Species\ndetections", shape=cylinder, fillcolor="#d6ead2"]
+  audio      [label="Audio\ndata",         shape=cylinder, class="raw-data"]
+  processing [label="?",                   shape=circle,   class="default"]
+  detections [label="Species\ndetections", shape=cylinder, class="goal"]
   audio -> processing -> detections
 }
 ```
@@ -108,14 +108,15 @@ So, regardless of what your specific management or scientific objectives are whe
 
 ## Workshop agenda {#agenda .agenda}
 
-0. [The "what" and "why" of PAM and bioacoustic classifiers](#what-why)
-1. [Working with audio data](#audio-data)
-2. [Analyze audio files with a classifier to produce species predictions](#run-classifier)
-3. [Challenges to classifier accuracy](#challenges)
-4. [Evaluating classifier performance](#evaluation)
-5. [Converting predictions into putative detections](#detections)
-6. [Using a custom classifier](#custom-classifier)
-7. [Full bioacoustic classification workflow](#full-workflow)
+1. [The "what" and "why" of PAM and bioacoustic classifiers](#what-why)
+2. [Working with audio data](#audio-data)
+3. [Using a classifier to produce species predictions](#run-classifier)
+4. [Challenges to classifier accuracy](#challenges)
+5. [From predictions to detections: Naive thresholding](#threshold_naive)
+6. [Evaluating classifier performance](#performance)
+7. [Detections at scale: Probabilistic thresholding](#threshold_prob)
+8. [Using a custom classifier](#custom-classifier)
+9. [Full bioacoustic classification workflow](#full-workflow)
 
 a) [PAM study design fundamentals](#study-design)
 b) [Takeaways](#takeaways)
@@ -161,9 +162,9 @@ Speaking of tools, there are a few prerequisites we should confirm before gettin
 An **autonomous recording unit** (ARU) is an acoustic sensor (microphone, hydrophone) that records sound on a schedule over time, producing a record of **audio data**.
 :::
 ::: {.column width="45%"}
-::: {.placeholder}
-Photo: recorder deployed in the field<br>`img/recorder.jpg`
-:::
+
+![](data/images/aru_closeup.jpg)
+
 :::
 ::::
 
@@ -194,9 +195,8 @@ Challenges
 - LOTS of data!
 :::
 ::: {.column width="45%"}
-::: {.placeholder}
-Photo: recorder deployed in the field<br>`img/recorder.jpg`
-:::
+
+![](data/images/aru_canopy.jpg)
 :::
 ::::
 
@@ -235,9 +235,9 @@ To overcome challenges of scale
 digraph {
   rankdir=LR
   node [style=filled, width="0.5", margin="0.3,0.3", fontsize=12]
-  audio      [label="Audio data",         shape=cylinder, fillcolor="#cfe3f2"]
-  classifier [label="Classifier",         shape=diamond,  fillcolor="#faf0d0"]
-  detections [label="Species detections", shape=cylinder, fillcolor="#d6ead2"]
+  audio      [label="Audio data",         shape=cylinder, class="raw-data"]
+  classifier [label="Classifier",         shape=box,      class="focus"]
+  detections [label="Species predictions", shape=cylinder, class="alt"]
   audio -> classifier -> detections
 }
 ```
@@ -264,14 +264,21 @@ So today, we're going to take a deep dive on this pipeline here, starting with o
 
 ## 2.1 Storing audio data
 
+:::: {.columns}
+::: {.column width="55%"}
+
 - Data storage achieves two goals:
   1. Organize all your data into a single easy-to-access collection
   2. Backup your data for safety
 - Audio data should be organized and unambiguous in space and time, e.g. "SiteId_AruSerialNo_DDMMYY_HHMMSS.wav"
 
-::: {.placeholder}
-Photo: SD card collection
 :::
+::: {.column width="45%" .small-output}
+
+![](https://i.ebayimg.com/images/g/uAIAAOSwL7BnOJpW/s-l400.jpg)
+
+:::
+::::
 
 ::: notes
 So, imagine you just got back from the field where you deployed a bunch of autonomous recording units, and you now have a big collection of SD cards. I imagine many of you have experienced this. The first step to working with this raw data is storing it properly. This achieves two goals: First, it organizes all your raw data into a single collection that is easy to access, navigate, and keep track of. Second, it establishes backups of your data for safety.
@@ -311,11 +318,11 @@ Do not assume that computers always make perfect copies -- check against the raw
 digraph {
   rankdir=LR
   node [style=filled, width="0.5", margin="0.3,0.1", fontsize=12]
-  sdcards  [label="SD cards\nfrom the field", shape=cylinder, fillcolor="#cfe3f2"]
-  backup1  [label="Backup 1", shape=cylinder, fillcolor="#cfe3f2"]
-  check1  [label="Ensure all\ndata copied", shape=rectangle,  fillcolor="white"]
-  backup2  [label="Backup 2", shape=cylinder, fillcolor="#cfe3f2"]
-  check2  [label="Ensure all\ndata copied", shape=rectangle,  fillcolor="white"]
+  sdcards  [label="SD cards\nfrom the field", shape=cylinder, class="raw-data"]
+  backup1  [label="Backup 1", shape=cylinder, class="focus"]
+  check1  [label="Ensure all\ndata copied", shape=rectangle,  class="default"]
+  backup2  [label="Backup 2", shape=cylinder, class="focus"]
+  check2  [label="Ensure all\ndata copied", shape=rectangle,  class="default"]
   sdcards -> backup1 -> check1 -> backup2 -> check2
 }
 ```
@@ -331,17 +338,13 @@ Audio data (.mp3, .wav) is a measurement of vibrations travelling through the ai
 
 **Waveform**
 
-::: {.placeholder}
-Waveform<br>`img/waveform.png`
-:::
+![](data/images/waveform.jpg)
 
 We can visualize sound energy over time and frequency as a "spectrogram".
 
 **Spectrogram**
 
-::: {.placeholder}
-Spectrogram<br>`img/spectrogram.png`
-:::
+![](data/images/spectrogram.jpg)
 
 ::: notes
 Once we've organized and backed up our audio data, likely the first thing we want to do is inspect it.
@@ -440,6 +443,8 @@ And finally DC offset, which can occur when microphone capsules or recorders are
 Empty files and unexpected gaps are almost certainly critical issues that may require you to alter your analysis of the data.
 
 Clipping and DC offset, on the other hand, are mostly nuisance issues that won't impact your analyses, as long as clipping is infrequent and all your ARUs are configured to record at the same level.
+
+<stop for questions>
 :::
 
 <!-- =================================================================== -->
@@ -455,9 +460,7 @@ Now that we have some data in our possession, know how to listen and inspect it,
 
 A **classifier** is a machine learning model that scans audio recordings and, in predefined increments of time, predicts a **confidence score** from 0-1 for how strongly it matches each sound it was trained to recognize.
 
-::: {.placeholder}
-Figure: CNN
-:::
+![](data/images/classifier_architecture.png)
 
 ::: notes
 But first, what exactly is a classifier?
@@ -472,10 +475,14 @@ These scores are the classifier's predictions, where 0 represents a very unlikel
 
 If you've ever used Merlin on your phone, this is what's happening behind the scenes, and it's generally reporting scores that are predicted with high numbers.
 
-The most performant and accessible pre-trained classifier for birds available at the moment is Cornell's BirdNET model, which supports thousands of bird species. There are other models for different taxa, and it's increasingly feasible to develop custom models yourself for whatever it is you want to monitor. But for the sake of demonstration today, we're going to use BirdNET.
+The most performant and accessible pretrained classifier for birds available at the moment is Cornell's BirdNET model, which supports thousands of bird species. There are other models for different taxa, and it's increasingly feasible to develop custom models yourself for whatever it is you want to monitor. But for the sake of demonstration today, we're going to use BirdNET.
 :::
 
 ## 3.2 BirdNET
+
+
+:::: {.columns}
+::: {.column width="55%"}
 
 **BirdNET** is an avian (and more) bioacoustic classifier developed by the Cornell Lab of Ornithology.
 \
@@ -487,11 +494,16 @@ Primary software tools:
 - R package `birdnetR`
 - Python library `birdnet`
 
-::: {.placeholder}
-Figure: BirdNET
 :::
+::: {.column width="45%" .small-output}
 
-*Kahl S., et al. 2021. BirdNET: A deep learning solution for avian diversity monitoring. https://doi.org/10.1016/j.ecoinf.2021.101236*
+![](https://birdnet.cornell.edu/img/birdnet_analyzer_screenshot.png)
+
+:::
+::::
+
+
+Kahl S., et al. 2021. BirdNET: A deep learning solution for avian diversity monitoring. https://doi.org/10.1016/j.ecoinf.2021.101236
 
 ::: notes
 There are many different ways that you can run BirdNET, including on your phone or natively in R or Python, but the easiest method with full feature support is the BirdNET GUI computer app, which stands for Graphical User Interface
@@ -510,9 +522,9 @@ There are many different ways that you can run BirdNET, including on your phone 
 digraph {
   rankdir=LR
   node [style=filled, width="0.5", margin="0.3,0.3", fontsize=12]
-  audio       [label="Audio\ndata",          shape=cylinder, fillcolor="#cfe3f2"]
-  classifier  [label="Classifier (BirdNET)",          shape=diamond,  fillcolor="#faf0d0"]
-  predictions [label="Predictions",         shape=cylinder, fillcolor="#cfe3f2"]
+  audio       [label="Audio\ndata",          shape=cylinder, class="raw-data"]
+  classifier  [label="Classifier (BirdNET)", shape=box,  class="focus"]
+  predictions [label="Predictions",          shape=cylinder, class="alt"]
   audio -> classifier -> predictions
 }
 ```
@@ -669,7 +681,7 @@ Quality checks:
 - Missing files?
 - Unexpected gaps in the data?
 
-[Script: [demos/predictions_qc.R](/demos/predictions_qc.R)]{.script-link}
+[Script: [demos/prediction_qc.R](/demos/prediction_qc.R)]{.script-link}
 
 ::: notes
 Now, after we've processed our audio data, potentially many hours of data across many sites, we'll want to look at some summary statistics to understand what the classifier is predicting and to perform some quality checks.
@@ -692,7 +704,7 @@ Summary inspection, such as:
 - How many above a given score threshold?
 - How many per file, site?
 
-[Script: [demos/predictions_summary.R](/demos/predictions_summary.R)]{.script-link}
+[Script: [demos/prediction_summary.R](/demos/prediction_summary.R)]{.script-link}
 
 ::: notes
 Now, to get a sense of what the classifier is finding in our data, we can calculate some simple summary statistics, such as:
@@ -740,6 +752,8 @@ Returning to Raven Pro, let's take a closer look at some of the other audio reco
 
 `murrelet present` - good job, despite interference from pacific wren
 `murrelet absent` - highly confident confusion with varied thrush! so, even very strict thresholding is not sufficient to prevent false positives!
+
+<stop for questions>
 :::
 
 <!-- =================================================================== -->
@@ -776,14 +790,12 @@ Another challenge to consider is the acoustics of the surrounding wildlife commu
 **"Domain shift"** is the change in performance incurred when a classifier is applied to an environment different than the one it was trained on.
 \
 \
-Primary challenges to pre-trained classifiers:
+Primary challenges to pretrained classifiers:
 
 1. Novel signals the model has no previous “knowledge” of
 2. Similar signals that are presented in a new acoustic context
 
-::: {.placeholder}
-Figure: Domain shift
-:::
+![](https://ars.els-cdn.com/content/image/1-s2.0-S1574954125003036-gr1_lrg.jpg){fig-align="center" width="80%"}
 
 ::: notes
 Ultimately, most of challenges to classifier accuracy can be attributed to domain shift.
@@ -794,7 +806,7 @@ Models like BirdNET are trained primarily on a “source domain” of high-quali
 
 By contrast, a real-world “target domain” is comprised of passive ambient soundscape recordings that contain many novel signals.
 
-So, biases in the original training data manifest as errors when applying a pre-trained model to a new domain, and these errors tend to arise from two primary challenges:
+So, biases in the original training data manifest as errors when applying a pretrained model to a new domain, and these errors tend to arise from two primary challenges:
 
 1. Novel signals the model has no previous “knowledge” of, and
 2. similar signals that are presented in a new acoustic context.
@@ -838,13 +850,13 @@ digraph {
   rankdir=LR
   nodesep=0.9
   node [style=filled, width="0.5", margin="0.3,0.3", fontsize=12]
-  audio       [label="Audio\ndata",          shape=cylinder, fillcolor="#cfe3f2"]
-  classifier  [label="Classifier",          shape=diamond,   fillcolor="#faf0d0"]
-  predictions [label="Predictions",         shape=cylinder,  fillcolor="#cfe3f2"]
-  threshold   [label="Detection\nthreshold", shape=box, fillcolor="#f2bdbd"]
-  detections  [label="Species\ndetections", shape=cylinder,  fillcolor="#d6ead2"]
-  geofilter   [label="Geographic\nfilter",  shape=box,       fillcolor="#f2bdbd"]
-  review      [label="Human\nreview",       shape=box,       fillcolor="#f2bdbd"]
+  audio       [label="Audio\ndata",          shape=cylinder, class="raw-data"]
+  classifier  [label="Classifier",          shape=box,   class="default"]
+  predictions [label="Predictions",         shape=cylinder,  class="alt"]
+  threshold   [label="Detection\nthreshold", shape=box, class="focus"]
+  detections  [label="Species\ndetections", shape=cylinder,  class="goal"]
+  geofilter   [label="Geographic\nfilter",  shape=box,       class="focus"]
+  review      [label="Human\nreview",       shape=box,       class="focus"]
   audio -> classifier -> predictions -> threshold -> review -> detections
   { rank=same; classifier -> geofilter [dir=back, style=dashed] }
 }
@@ -863,10 +875,12 @@ BirdNET actually supports providing a custom species list, or filtering species 
 Second, we can take advantage of the weight a classifier assigns to a given prediction through its confidence score, and apply some sort of detection threshold. This could be a predetermined, naive threshold like 0.75, or it could be a more rigorous probabilistic threshold. We'll discuss both of these approaches in detail.
 
 Finally, we can filter with good old-fashioned human review. You might be thinking, "aren't we using a classifier to bypass human review in the first place?" And I would urge you to think of the classifier not as a replacement for a human, but as a supercharged assistant that can help you sort through the data extremely efficiently to find what matters faster. If we work together with the classifier, the actual number of predictions that need to be manually reviewed by a human will be dramatically reduced. And ultimately, this filter is the gold standard for accuracy, and there must be a human in the loop somewhere along our processing pipeline to ensure reliability.
+
+<stop for questions>
 :::
 
 <!-- =================================================================== -->
-# Converting predictions into putative detections: Naive thresholding {#detections .section-title}
+# From predictions to detections: Naive thresholding {#threshold_naive .section-title}
 
 [Section 5]{.kicker}
 
@@ -886,12 +900,12 @@ digraph {
   rankdir=LR
   nodesep=0.9
   node [style=filled, width="0.5", margin="0.3,0.3", fontsize=12]
-  audio       [label="Audio\ndata",          shape=cylinder, fillcolor="#cfe3f2"]
-  classifier  [label="Classifier",          shape=diamond,   fillcolor="#faf0d0"]
-  predictions [label="Predictions",         shape=cylinder,  fillcolor="#cfe3f2"]
-  threshold   [label="Naive\ndetection\nthreshold", shape=box, fillcolor="#f2bdbd"]
-  detections  [label="Species\ndetections", shape=cylinder,  fillcolor="#d6ead2"]
-  review      [label="Human\nreview",       shape=box,       fillcolor="#f2bdbd"]
+  audio       [label="Audio\ndata",          shape=cylinder, class="raw-data"]
+  classifier  [label="Classifier",          shape=box,   class="default"]
+  predictions [label="Predictions",         shape=cylinder,  class="alt"]
+  threshold   [label="Naive\ndetection\nthreshold", shape=box, class="focus"]
+  detections  [label="Species\ndetections", shape=cylinder,  class="goal"]
+  review      [label="Human\nreview",       shape=box,       class="focus"]
   audio -> classifier -> predictions -> threshold -> review -> detections
 }
 ```
@@ -905,12 +919,17 @@ By using a threshold we dramatically reduce the amount of audio data, in other w
 
 ## 5.2 Naive thresholding and human review
 
-Example workflow for human review:
+Example protocol for human review:
 
-1. Filter for all predictions with score above the threshold
+1. Filter for all predictions with score above the threshold for a given species
 2. Sort the predictions by descending score value
-3. Manually review audio data for every putative detection until a true positive is confirmed, or a predefined minimum score is reached (e.g. 0.5)
+3. Manually review associated audio data segments for every putative detection until a true positive is confirmed, or a predefined minimum score is reached (e.g. 0.5)
+    a. Inspect the segment aurally and visually (describe each sound)
+    b. Confirm the identify of each sound in the segment against **reference recordings** (e.g. Peterson Field Guide) and **behavioral/demographic data** (e.g. eBird occurrence range)
+    c. Annotate each sound in the segment, explicitly logging uncertainty
 4. Save verified detections (and nondetections)
+
+[See example protocol document: [annotation_protocol.md](annotation_protocol.md)]{.script-link}
 
 ::: notes
 So, an example workflow would begin by filtering for all our predictions that have a score above our chosen threshold.
@@ -924,33 +943,38 @@ After doing this for a given species, we then save our verified detections and n
 
 ## 5.1 Naive thresholding and human review (continued)
 
-[Demo]{.demo} - Review predictions for X using a naive threshold of Y.
+[Demo]{.demo} - Review survey predictions using a naive threshold of 0.5.
 
 1. Generate prediction segments for review
     a. Select the **Segments** tab in BirdNET-Analyzer GUI
     b. Set `data/audio/survey example` as the audio directory.
     c. Set `output/predictions/survey example` as the result directory.
     d. Set `output/segments` as the output directory.
+    e. Set **Minimum confidence** to 0.5
+    f. Select **Extract segments**
 2. Review the segments
-    a. Select the **Review** tab
-    b. Select `output/segments` as the input directory.
-    c. Explore the review controls
-
-\
-\
-Review protocol:
-- TODO: resources like PFG, rules of thumb
+    a. Select File > Open Folder in Raven Annotate
+    b. Open `output/segments/Wilson's Warbler` (No Reference Time)
+    c. Right-click on the Event Table and Add Annotation... to create a new column "Label"
+    d. Drag over a sound to make a selection, click enter to commit it
+    e. Edit the value under your new Label column
+    f. Save your annotations (File > Save Event Table)
 
 ::: notes
 We're going to step through an example of this workflow in practice.
+
+First, we need to generate prediction segments for review. This process uses your predictions as references to chop up the raw audio data into smaller files for review.
+
+<Ensure all attendees are caught up>
+
+Now, we can review the segments.
+
+<Ensure all attendees are caught up>
 :::
 
-## 5.2 Naive thresholding: tradeoffs
-
-No classifier is perfect
+## 5.3 Detection thresholds: tradeoffs
 \
-\
-Therefore, threshold choice is a tradeoff
+No classifier is perfect. Therefore, threshold choice is a tradeoff
 
 - Higher → less to review, but fewer detections
 - Lower → more to review, but more detections
@@ -959,7 +983,7 @@ Therefore, threshold choice is a tradeoff
 \
 What should inform threshold choice?
 
-- Minimize false positives/negatives
+- Reduction of false positives versus false negatives
   - e.g. biodiversity survey versus vocal behavior analysis
 - Available effort for human review
 
@@ -979,10 +1003,12 @@ If we set the threshold lower, the inverse occurs: we get more false positives a
 So, what should inform our choice of threshold? Whether or not we want to place more importance on false positives versus false negatives, and how we can balance that with our available effort for human review. Some studies like a broad biodiversity survey over time may want to guard against false positives, while an analysis of the vocal behavior of a particular species or a survey for rare or cryptic species may want to reduce false negatives.
 
 Of course, you can use variable thresholds based on your priorities. Perhaps you use a lower threshold for rare species of conservation concern, ensuring that you don't miss any potential detections, and a higher threshold for common species that are abundant or of low priority.
+
+<stop for questions>
 :::
 
 <!-- =================================================================== -->
-# Evaluating classifier performance {#evaluation .section-title}
+# Evaluating classifier performance {#performance .section-title}
 
 [Section 6]{.kicker}
 
@@ -990,259 +1016,634 @@ Of course, you can use variable thresholds based on your priorities. Perhaps you
 This brings us to the topic of classifier performance. Ultimately, how you decide to use a classifier for a given species is heavily influenced by how well it is able to recognize that species in your audio data.
 :::
 
-## 5.1 Classifier performance
+## 6.1 Classifier performance at a threshold
+\
+Performance at a single threshold:
 
+- **Precision:** of the predictions I keep, how many are correct?
+- **Recall (sensitivity):** of the true vocalizations, how many did I detect?
+
+\
 $$
 \text{Precision} = \frac{TP}{TP + FP}
 \qquad
 \text{Recall} = \frac{TP}{TP + FN}
 $$
 
-Peformance at a single threshold:
-
-- **Precision:** of the predictions I keep, how many are correct?
-- **Recall (sensitivity):** of the real vocalizations, how many did I find?
-
-Performance across all possible thresholds:
-
-- **Precision-recall AUC:** average performance across *all* thresholds (often computed as "average precision")
-
-[Script: [demos/05_evaluate_performance.R](/demos/05_evaluate_performance.R)]{.script-link}
-
-```{r eval-load}
-#| echo: true
-```
-
 ::: notes
-While you may not need to quantify performance for your particular study, understanding the concepts behind classifier accuracy is essential.
+While you may not need to quantify performance for your particular study, understanding the concepts behind it is essential, because these metrics give us a way to think about how to optimize a classifier for our particular study.
+
+The first concepts to consider measure performance at a single detection threshold.
+
+Precision measures how many of our detections are true vocalizations. This is related to specificity, and effectively asks: of the predictions I keep, how many are correct?
+
+Recall is equivalent to sensitivity, measuring how many vocalizations we were able to find. So, of the true vocalizations that are present in the data, how many did I actually detect?
+
+We want high precision to minimize false positives, and high recall to minimize false negatives.
 :::
 
-## 5. R script example {.scrollable}
-
-```{r eval-functions}
-#| echo: true
-```
-
-```{r eval-pr-auc}
-#| echo: true
-```
-
-## 5. Precision–recall curves
-
-```{r eval-pr-curves}
-#| fig-height: 5.5
-```
-
-## 5. Precision vs recall tradeoff {#precision-vs-recall}
+## 6.2 Precision-recall tradeoff
+\
 
 :::: {.columns}
 ::: {.column width="55%"}
-```{r eval-tradeoff}
-#| fig-width: 6
-#| fig-height: 5
-```
+We want high precision to minimize false positives, and high recall to minimize false negatives.
+
+Because of classifier error, there is a fundamental tradeoff between precision and recall.
+
 :::
 ::: {.column width="45%" .small-output}
-```{r eval-at-thresholds}
+
+```{r perf-setup}
+#| include: false
 ```
+```{r perf-threshold-plot}
+#| echo: false
+#| fig-width: 6
+#| fig-height: 5
+#| out-width: 100%
+```
+
 :::
 ::::
 
-## 6.1 Limits of scalability
+::: notes
+But we know that no classifier is perfect, so there exists a fundamental tradeoff between precision and recall. We can visualize this by plotting how they change as a function of threshold value.
 
-- Naive thresholding may be acceptable at small scales…
-- …but review effort grows linearly with the number of predictions
+This is an example of how precision and recall change as a function of threshold choice for an example species. As we increase the threshold, precision increases while recall decreases, and the opposite happens in the other direction.
 
-Limitations of scalability - What if you want to detect many species? For many sites? what if you need detections over time (eg multiple “visits” for occupancy model)? What if you are studying vocalization behavior (eg call rate)?
+Precision reaches 1 at a score value of X, so assuming our data are representative, any prediction with a score at or above X should be a true positive.
 
-```{r naive-load}
-#| include: false
-```
+On the other hand, recall reaches 1 at a maximum score value of Y, so any threshold value we set above Y will begin to filter out true vocalizations and produce false negatives.
 
-```{r naive-threshold}
-#| include: false
-```
+We could optimize for one or the other, or choose a balanced approach somewhere in the middle, with the understanding that we will still incur some false positives that need to be validated, as well as false negatives. 
 
-```{r naive-review-effort}
-#| include: false
-```
+The better a classifier is at discriminating between positive and negative samples of a species, the more it minimizes this precision-recall tradeoff. A great classifier will keep both of these lines as high as possible.
+:::
 
-```{r naive-scaling}
-#| echo: true
-```
+## 6.3 Classifier performance across all possible thresholds
+\
 
-## 5. Evaluating classifier performance
+:::: {.columns}
+::: {.column width="55%"}
+Performance across all possible thresholds:
 
-- How to create a multi-class test dataset
-- Measuring performance (precision, recall, PR AUC); R script example
-- Precision vs recall tradeoff
+- **Precision-recall AUC:** average performance across *all* thresholds (often computed as "average precision")
+- The greater the AUC, the better the overall performance
+    - 1.0 is a perfect classifier, while 0.5 is no better than a random guess
 
-## 5. How to create a multi-class test dataset
+:::
+::: {.column width="45%" .small-output}
 
-- Randomly sample clips from your recordings (across sites, dates, times of day)
-- Annotate **every** species present in each clip
-- Run the classifier and keep the score for **every** class in every clip
-- Result: one row per clip × species, with a score and true presence/absence
-
-```{r eval-load}
-#| echo: true
-```
-
-## 6.2 Detections at scale: Probabilistic thresholding
-
-- Revisit: what is a classifier prediction? [It is **NOT** a probability]{.fragment}
-- [Scores relate to accuracy differently for every species]{.fragment}
-- [So: *estimate* the probability a prediction is correct, from a reviewed sample]{.fragment}
-
-[Script: [demos/06b_probabilistic_thresholding.R](/demos/06b_probabilistic_thresholding.R)]{.script-link}
-
-## 6.2 How to create a single-class test dataset {.scrollable}
-
-- For one species at a time, sample predictions across the full score range
-- Review each one: correct (1) or incorrect (0)
-
-```{r prob-setup}
-#| include: false
-```
-
-```{r prob-sample}
-#| echo: true
-```
-
-## 6.2 Example script: simple probabilistic threshold calculation {.scrollable}
-
-```{r prob-load}
-#| include: false
-```
-
-```{r prob-model}
-#| echo: true
-```
-
-## 6.2 Score vs. probability of being correct
-
-```{r prob-plot}
+```{r perf-auc-plot}
+#| echo: false
+#| fig-width: 6
 #| fig-height: 5
+#| out-width: 100%
 ```
 
-## 6.2 This approach scales with your data
+:::
+::::
 
-- Review effort depends on the number of **species**, not the amount of audio
-- Thresholds carry a known, interpretable error rate
+::: notes
+A way to quantify the precision-recall tradeoff and describe the overall performance of a classifier is with an area under the curve metric. The precision-recall AUC plots precision against recall for every available prediction score, and then measures the area under the curve that it creates. The greater the area, the less severe the tradeoff, and the better the overall model performance. So, an AUC of 1 would be a perfect classifier, while an AUC of 0.5 would be no better than a random guess for a perfectly balanced dataset.
+:::
 
-```{r prob-apply}
-#| echo: true
+## 6.4 How to evaluate performance
+\
+
+:::: {.columns}
+::: {.column width="55%"}
+
+Assemble an evaluation dataset
+
+1. Analyze your data with a minimum threshold to ensure scores across the full range are retained (0.0-1.0)
+2. Randomly sample N segments per species from your predictions (across sites, dates, times of day, and confidence scores)
+3. "Strongly" annotate **every** species present in each clip
+4. Aggregate annotations with associated prediction scores and calculate performance metrics
+
+:::
+::: {.column width="45%" .small-output}
+
+Calculate performance metrics
+
+[Script: [demos/evaluate_performance.R](/demos/evaluate_performance.R)]{.script-link}
+
+```
+# Sample size for true/false positive/negative
+tp = sum(score >= threshold & presence == 1)
+fp = sum(score >= threshold & presence == 0)
+fn = sum(score <  threshold & presence == 1)
+tn = sum(score <  threshold & presence == 0)
+
+# Precision: of the predictions I keep, how many are correct?
+precision = if (tp + fp > 0) tp / (tp + fp) else NA
+
+# Recall (sensitivity): of the true vocalizations, how many did I detect?
+recall = tp / (tp + fn)
+fpr    = fp / (fp + tn)
+  
+
+# Precision-recall AUC 
+auc_pr = PRROC::pr.curve(scores.class0 = subset(eval_data, presence == 1) %>% pull(score_logit),
+                  scores.class1 = subset(eval_data, presence == 0) %>% pull(score_logit))$auc.integral
 ```
 
-## 6.2 Workflow visualization: Probabilistic detection thresholding
+:::
+::::
 
-```{mermaid}
-flowchart LR
-  A["All predictions"] --> B["Sample across<br>score range<br>(per species)"]
-  B --> C["Review sample<br>correct / incorrect"]
-  C --> D["Model probability<br>of being correct"]
-  D --> E["Species-specific<br>threshold"]
-  E --> F["Apply to ALL<br>predictions"]
-  A --> F
-  F --> G["Detections with<br>known error rate"]
-  classDef active fill:#c9822b,color:#fff,stroke:#c9822b
-  class B,C,D,E active
-```
+::: notes
+In case you ever do need to quantify performance, I'll briefly touch on what steps to follow.
 
+First, you'll need to assemble an evaluation dataset to test the classifier with. You'll use the classifier to analyze the data across the full range of scores from 0 to 1. Then you randomly sample a number of segments per species across sites, dates, times of day, and confidence scores. You strongly annotate these segments, meaning you annotate every species present in each clip as thoroughly as possible. And then you aggregate those annotations with their associated prediction scores and calculate the metrics.
+
+Here is some example code you can find in the repository for calculating PR AUC, precision, and recall.
+
+<stop for questions>
+:::
 
 <!-- =================================================================== -->
-# Using a custom classifier {#custom-classifier .section-title}
+# Detections at scale: Probabilistic thresholding {#threshold_prob .section-title}
 
 [Section 7]{.kicker}
 
-## 7.1 Using a custom classifier
+::: notes
+Now, we've seen how these tradeoffs in classifier performance can manifest in real impacts to our ability to detect species, and also in the amount of human review effort that is required. In practice, PAM projects often need a solution that can operate at scale.
+:::
 
-[Demo]{.demo}
+## 7.1 Naive thresholding: Limits of scalability
+\
+Naive thresholding may be acceptable at **small scales**, but review effort grows **multiplicatively** with spatial, temporal, and taxonomic scope!
+\
+\
+$$
+\text{effort} \;\propto\; \text{species} \times \text{sites} \times \text{sampling periods}
+$$
 
-- BirdNET GUI example
+\
+What if we could automate species detection as a **probability**, using a much smaller set of reviewed data?
 
-## 7.1 Using a custom classifier: OESF walkthrough
+::: notes
+The human review effort required by naive thresholding may be acceptable at small scales, say only a few species at a small number of sites over a single sampling period.
 
-[Demo]{.demo}
+But that review effort grows multiplicatively with the spatial, temporal, and taxonomic scope of your project.
 
-- OESF walkthrough example
+What if you want to detect many species for a biodiversity survey?
 
-## 7.1 Workflow visualization: Using a custom model
+What if you've deployed ARUs across many sites?
 
-```{mermaid}
-flowchart LR
-  A["Custom model<br>file"] --> C["Classifier"]
-  B["Audio data"] --> C
-  C --> D["Predictions"]
-  D --> E["Evaluate +<br>threshold<br>(Sections 5–6)"]
-  E --> F["Species<br>detections"]
-  classDef active fill:#c9822b,color:#fff,stroke:#c9822b
-  class A,C active
-```
+What if you need to observe detections over multiple intervals of time or sampling periods, for example, to fit an occupancy model?
 
-## 7.2 Training a custom model (advanced)
+What if you are interested in the vocalization behavior of a species, and not just the fact that it was present?
 
-- Few-shot transfer learning
-  - Paper: Jacuzzi & Olden (2025), *Ecological Informatics*
-  - Code: [github.com/giojacuzzi/few-shot-transfer-learning-bioacoustics](https://github.com/giojacuzzi/few-shot-transfer-learning-bioacoustics)
-- Ensemble
+Large scale PAM projects cannot feasibly support traditional manual review.
 
+Thinking back to my research in the Olympics, I observed 92 birds species from nearly 4,000 continuous days of audio. Even with conservative thresholding and a team of experts working around the clock, it would take years to manually review all those predictions.
 
-<!-- =================================================================== -->
-# Full bioacoustic classification workflow {#full-workflow}
+So, instead of arbitrarily setting a score threshold and exhaustively reviewing everything above it, what if we could automate the species detection process by interpreting scores as **probabilities**?
+:::
+
+## 7.2 Detections at scale: Probabilistic thresholding
+
+:::: {.columns}
+::: {.column width="55%"}
+
+Remember: a score is **not** a probability. Scores relate to accuracy differently for every species.
+
+So, estimate the probability a prediction is correct by **modeling the relationship between score and true/false positive accuracy** using a **small set of reviewed data**.
+
+:::
+::: {.column width="45%" .small-output}
 
 ::: {.flowchart}
 ```{dot}
 digraph {
   rankdir=LR
   node [style=filled, width="1", margin="0.3,0.3", fontsize=14]
-  audio       [label="Audio\ndata",               shape=cylinder, fillcolor="#cfe3f2"]
-  classifier  [label="Classifier",                shape=diamond,  fillcolor="#faf0d0"]
-  predictions [label="Predictions",               shape=cylinder, fillcolor="#cfe3f2"]
-  threshold   [label="Detection\nthreshold",      shape=diamond,  fillcolor="#faf0d0"]
-  detections  [label="Species\ndetections",       shape=cylinder, fillcolor="#d6ead2"]
-  pretrained  [label=<Pre-trained<BR/>model<BR/><BR/><FONT POINT-SIZE="10"><I>e.g. BirdNET</I></FONT>>,        shape=box,      fillcolor="#faf0d0"]
-  custom      [label="Custom\nmodel",             shape=box,      fillcolor="#faf0d0"]
-  review      [label="Human\nreview",             shape=box,      fillcolor="white",   group=bottom]
-  testdata    [label="Test\ndata",                shape=cylinder, fillcolor="#cfe3f2", group=bottom]
-  performance [label="Classifier\nperformance",   shape=box,      fillcolor="white",   group=bottom]
-  naive       [label=<Naive<BR/><BR/><FONT POINT-SIZE="10"><I>Small scale</I></FONT>>,         shape=box, fillcolor="#faf0d0", group=top]
-  prob        [label=<Probabilistic<BR/><BR/><FONT POINT-SIZE="10"><I>Large scale</I></FONT>>, shape=box, fillcolor="#faf0d0"]
-  review2     [label="Human\nreview",             shape=box,      fillcolor="white",   group=top]
+  predictions [label="Predictions",               shape=cylinder, class="alt"]
+  review      [label="Human\nreview",             shape=box,      class="focus",   group=bottom]
+  testdata    [label="Test data",                shape=cylinder, class="focus", group=bottom]
+  prob        [label=<Probabilistic<BR/>detection<BR/>threshold<BR/><BR/><FONT POINT-SIZE="10"><I>Large scale</I></FONT>>, shape=box, class="focus"]
+
+  predictions -> prob [weight=10]
+  predictions -> testdata
+  testdata -> review [weight=10]
+  prob -> review [dir=back]
+
+  { rank=same; prob; review }
+  { rank=same; predictions; testdata }
+}
+```
+:::
+
+:::
+::::
+
+::: notes
+Remember, a score is not a probability, and they relate to accuracy differently for every species.
+
+However, we can model the relationship between score and accuracy to convert from one to the other.
+
+In this case, we use a much smaller set of reviewed data to estimate the probability of a prediction being a true or false positive as a function of score value.
+:::
+
+## 7.3 Probabilistic thresholding: Evaluation dataset
+\
+
+:::: {.columns}
+::: {.column width="55%"}
+
+::: {style="font-size: 0.75em;"}
+1. Assemble an evaluation dataset
+   a. Randomly sample N (e.g. 100+) segments per species from your predictions across the **full range** of confidence scores (0-1)
+      i. Ensure representation of variation across sites, dates, times of day
+   b. For each segment, annotate species true presence and absence
+:::
+[Script: [demos/threshold_probabilistic.R](/demos/threshold_probabilistic.R)]{.script-link}
+
+```{r prob-setup}
+#| include: false
+```
+```{r prob-logit}
+#| echo: false
+```
+
+:::
+::: {.column width="45%" .small-output}
+
+\
+
+```{r prob-score-plot}
+#| echo: false
+#| fig-width: 6
+#| fig-height: 5
+#| out-width: 100%
+```
+
+:::
+::::
+
+::: notes
+Similarly to how we would assemble a dataset for evaluating performance, we first randomly sample a number of segments for each species, ensuring that they span the full range of confidence scores from 0 to 1. A good starting point is at least 100 samples, and we want to ensure that these samples are representative of the variation that exists across sites, dates, and times of day.
+
+Otherwise, we can bias our thresholds too low. For example, if we only sample from a single individual at a single site on one day, the vocalizations are likely to be very consistent. But as we've seen, the quality of a recording and the performance of the classifier will vary over space and time.
+
+With these data, we can then iterate over each segment, annotating the true presence and absence of the species.
+
+This gives us an evaluation dataset with a bunch of classifier prediction scores and their associated true presence or absence.
+
+In this example, we're visualizing the score distribution of positive and negative examples in an evaluation dataset. The y axis shows the true value, 1 for presence and 0 for absence, and the x axis shows the prediction score value.
+
+You'll notice that these samples span the full range of confidence scores from 0 to 1. You want to ensure when extracting segments that you set the minimum confidence threshold at its lowest value so we can quantify performance across the entire range.
+
+The blue points with presence value 1 are our true positives, clustering at higher score values on the top right, and the red points with value 0 are our false positives, clustering at lower scores on the bottom left.
+
+Notice that there is a fair amount of overlap between these two subsamples -- this range of prediction scores is where the classifier gets confused and struggles to discriminate between positive and negative examples.
+
+You'll also notice that there are actually two concentric x axes: the confidence score scale reported by the classifier, and the logit scale used by the classifier under the hood.
+:::
+
+## 7.4 Probabilistic thresholding: Threshold calibration
+\
+
+:::: {.columns}
+::: {.column width="55%"}
+
+2. Transform confidence scores to logit scale
+3. Choose a desired probability of true positive (e.g. 95%)
+4. Perform "Platt scaling" (logistic regression) to calibrate equivalent threshold
+
+[Script: [demos/threshold_probabilistic.R](/demos/threshold_probabilistic.R)]{.script-link}
+
+```
+# Transform confidence scores to logit scale
+eval_data = eval_data %>% mutate(score_logit = sapply(score, conf_to_logit))
+
+# Desired minimum probability of true positive
+tp_min_prob = 0.95
+
+# Fit logistic regression model
+regression = glm(presence ~ score_logit, eval_data, family = binomial(link = "logit"))
+    
+# Solve for equivalent threshold
+intercept   = coef(regression)[1]
+coefficient = coef(regression)[2]
+threshold_logit = (log(tp_min_prob / (1 - tp_min_prob)) - intercept) / coefficient
+threshold       = logit_to_conf(threshold_logit) # confidence score scale
+```
+
+```{r prob-calibrate}
+#| include: false
+```
+
+:::
+::: {.column width="45%" .small-output}
+
+
+```{r prob-regression-plot}
+#| echo: false
+#| fig-width: 6
+#| fig-height: 5
+#| out-width: 100%
+plt_regression
+```
+
+:::
+::::
+
+::: notes
+Calibration
+:::
+
+::: notes
+Without going into too much detail, the classifier generates scores internally on an unbounded logit scale that is then transformed to a 0-1 bounded scale with a sigmoid activation function. Logistic regression assumes a straight-line relationship to the true log-odds which holds for this logit scale but not for the 0-1 confidence scale, so we need to work on that scale, where the decision boundary is at 0 and more likely predictions extend positive while less likely go negative.
+
+So, after we've assembled our evaluation dataset, we next apply this logit transformation.
+
+We can then choose our desired probability for a true positive detection, such as 95%.
+
+And then the fun part happens, where we fit a logistic regression in a process called Platt scaling to calibrate the equivalent threshold to obtain that probability based on the distribution of the positive and negative score values.
+
+<stop for questions>
+:::
+
+## 7.5 Score and probability: Logistic regression
+
+[Demo]{.demo} - Quantify probabilistic thresholds
+
+1. Select the **Review** tab in BirdNET-Analyzer GUI
+2. **Select input directory** > `output/segments/Wilson's Warbler`
+3. Explore review controls
+
+::: notes
+I'm going to quickly simulate what the review process looks like with this handy visualization within the BirdNET-Analyzer GUI.
+
+You can follow along if you'd like, but this is mainly for proof of concept demonstration. I want to note that BirdNET-Analyzer doesn't currently support a way to export your review data and the associated model performance, so I would highly suggest using a flexible and repeatable system like the R scripts I've provided instead.
+:::
+
+## 7.6 Enabling detections at scale
+
+- Review effort depends on the number of **species**, not the amount of data
+- Thresholds carry a consistent and quantitative metric of certainty
+
+\
+
+Probabilistic calibration may not be feasible for all species:
+
+- For those with insufficient data or performance to support regression: revert to a naive threshold (e.g. 0.5) and human review
+
+Manual human review may still be warranted for some species:
+
+- For example, those of high conservation or study priority
+
+::: notes
+The beauty of this approach is that it can enable automated species detection at scale. Our amount of review effort is no longer a multiplicative function of the spatial and temporal scale of our project. In other words, it doesn't depend on the amount of data. Instead, it depends only on the number of species we want to detect.
+
+Moreover, our detections now carry a consistent and quantitative metric of certainty, and we can decide what level of uncertainty we are willing to accept in our analyses.
+
+Now, it's important to bear in mind that probabilistic calibration may not be feasible for all species. For those with insufficient data to support logistic regression, or classifier performance that is too poor and unable to descriminate reliably between true and false positive samples, the model will likely fail to converge and report a threshold. In this case, we can revert to a naive threshold and human review. Fortunately, for species with insufficient data, this means the effort required for review will be fairly limited.
+
+Finally, consider that an additional manual human review step may still be warranted for some species, for example, those of high conservation priority or relevance to a particular study.
+:::
+
+## Probabilistic detection thresholding workflow
+
+::: {.flowchart}
+```{dot}
+digraph {
+  rankdir=LR
+  node [style=filled, width="1", margin="0.3,0.3", fontsize=14]
+  audio       [label="Audio\ndata",               shape=cylinder, class="raw-data"]
+  classifier  [label="Classifier",                shape=box,  class="default"]
+  predictions [label="Predictions",               shape=cylinder, class="alt"]
+  detections  [label="Species\ndetections",       shape=cylinder, class="goal"]
+  review      [label="Human\nreview",             shape=box,      class="focus",   group=bottom]
+  testdata    [label="Test data",                shape=cylinder, class="focus", group=bottom]
+  prob        [label=<Probabilistic<BR/>detection<BR/>threshold>, shape=box, class="focus"]
 
   audio -> classifier [weight=10]
-  pretrained -> predictions
-  custom -> predictions
-  predictions -> threshold [weight=10]
-  predictions -> review
-  review -> testdata -> performance [weight=10]
-  prob -> performance [dir=back]
-  threshold -> naive [style=dashed]
-  threshold -> prob  [style=dashed]
-  naive -> review2 [weight=10]
-  review2 -> detections
+  classifier -> predictions [weight=10]
+  predictions -> prob [weight=10]
+  predictions -> testdata
+  testdata -> review [weight=10]
+  prob -> review [dir=back]
+#  threshold -> naive [style=dashed]
+#  threshold -> prob  [style=dashed]
+#  naive -> review2 [weight=10]
+#  review2 -> detections
   prob -> detections
 
-  { rank=same; naive; prob; performance }
-  { rank=same; predictions; review }
-  { rank=same; threshold; testdata }
-  { rank=same; pretrained; classifier; custom }
-  pretrained -> classifier [style=dashed, dir=none]
-  classifier -> custom     [style=dashed, dir=none]
+  { rank=same; prob; review }
+  { rank=same; predictions; testdata }
 }
 ```
 :::
 
 ::: notes
-Placeholder.
+<stop for questions>
+:::
+
+<!-- =================================================================== -->
+# Using a custom classifier {#custom-classifier .section-title}
+
+[Section 8]{.kicker}
+
+::: notes
+Now, you may have noticed that there is one scenario where neither thresholding approach appears sufficient to yield reliable species detections. This is the case when a pretrained classifier's performance for a species is poor, and there's no way of getting around substantial human review efforts.
+
+This brings us to our final topic of custom classifiers.
+:::
+
+## 8.1 Custom classifiers
+
+:::: {.columns}
+::: {.column width="45%" .small-output}
+
+A pretrained classifier's performance may be too poor to yield reliable species detections (i.e. precision-recall tradeoff too substantial).
+\
+\
+Consider using a **custom classifier** trained on data from your local region or study area.
+\
+\
+Example from [Jacuzzi and Olden 2026](https://doi.org/10.1016/j.ecoinf.2025.103294):
+
+- Improved probability of detection and species richness estimates across environments.
+- Superior performance achieved for 62 species with average of only 8 local training examples per class.
+    - Mean PR AUC of 0.94 (+0.15)
+    - Mean site occurrence accuracy of 92% (+13%)
+    - Performant detection of species previously insufficient
+- Supports detection of diverse audible taxa and novel abiotic signals of interest.
+
+:::
+::: {.column width="50%" .small-output}
+
+*Example from Jacuzzi and Olden 2026:*
+
+![](data/images/custom_classifier_example.png)
+
+:::
+::::
+
+::: notes
+Even if a pretrained classifier is able to identify species reliably to a degree, it's precision-recall tradeoff may be substantial enough that the number of false negative detections is prohibitive for your downstream analyses.
+
+At a certain point, you may decide that the classifier simply isn't useful for a species. In this scenario, we can turn to using a custom classifier that is trained on data from your local region or study area.
+
+A custom classifier will have much less bias from domain shift, as it is trained on data that are representative of your applied monitoring environment. So, things like regional dialects, abiotic noise, and commonly overlapping species vocalizations will be recognized by the model as opposed to inducing confusion.
+
+This example shows the difference in performance for the golden-crowned kinglet between the pretrained BirdNET classifier in red and a custom classifier in blue I trained on data from the Olympic Experimental State Forest.
+
+You can see that the precision line is
+
+
+:::
+
+## 8.2 Using a custom classifier: BirdNET
+
+[Demo]{.demo} Explore BirdNET-Analyzer GUI model selection option
+
+1. Select the **Batch analysis** tab in BirdNET-Analyzer GUI
+2. Under **Model selection**, select **Custom classifier**
+3. Navigate to `models/target/OESF_1.0/OESF_1.0.tflite` (downloaded from [Release Assets](https://github.com/giojacuzzi/bioacoustic-classification-workshop/releases))
+4. Select **Analyze**
+
+::: notes
+The BirdNET-Analyzer GUI supports using a custom model directly. I'll show a quick demo of this myself, but don't feel the need to follow along.
+:::
+
+## 8.3 Using a custom classifier: OESF (Jacuzzi and Olden 2025)
+
+Model **ensemble**: combines multiple machine learning models to make better predictions than any single model can alone
+
+[Demo]{.demo} - Launch the **gui/Model Ensemble Interface** application
+
+::: notes
+Now, developing an entirely new classifier for a large number of species is a daunting task, even with the potential aid of transfer learning techniques. Often, it's only a few particular species and confusing sounds that a pretrained classifier is struggling with.
+
+In this case, it's possible to develop a specialized custom classifier that focuses on a particular set of difficult tasks, such as a few challenging species. Then, we use this specialized classifier together with a pretrained model that serves the rest of our needs.
+
+This is an example of a model ensemble, which combines multiple machine learning models to make better predictions than any single model can alone.
+
+The classifier I developed for the Washington State Department of Natural Resources is an ensemble classifier: it combines the pretrained BirdNET model with a specialized model trained on local data to recognize 48 bird species, frogs, insects, and five types of abiotic noise.
+
+I'll do a brief demonstration of this in practice.
+:::
+
+## 8.4 Training a custom classifier
+
+Training a custom classifier is an increasingly accessible approach, but requires more advanced experience.
+
+**Transfer learning** techniques take advantage of a pretrained model's "knowledge" to rapidly develop a performant classifier with a small sample of local data.
+
+  - Jacuzzi, G., Olden, J.D., 2025. "Few-shot transfer learning enables robust acoustic monitoring of wildlife communities at the landscape scale". *Ecological Informatics* 90, 103294. [doi.org/10.1016/j.ecoinf.2025.103294](https://doi.org/10.1016/j.ecoinf.2025.103294)
+  - Code: [github.com/giojacuzzi/few-shot-transfer-learning-bioacoustics](https://github.com/giojacuzzi/few-shot-transfer-learning-bioacoustics)
+
+::: notes
+I want to briefly touch on the topic of training a custom classifier yourself. This is an increasingly accessible approach, and BirdNET for example offers tools and resources to help you get started. But I will caution that this is a more advanced topic that warrants its own separate workshop.
+
+A technique known as "transfer learning" is a great strategy to do this. It takes advantage of a pretrained model's learned "knowledge" to rapidly develop a performant classifier with only a small sample of local data from your study system.
+
+If you're interested in learning more about this topic, I published a paper in Ecological Informatics that includes an open source repository of code and tools to get you started.
+:::
+
+<!-- =================================================================== -->
+# Full bioacoustic classification workflow {#full-workflow}
+\
+
+::: {.flowchart}
+```{dot}
+digraph {
+  rankdir=LR
+  nodesep=0.5
+  node [style=filled, width="1", margin="0.3,0.3", fontsize=14]
+
+  // Main row (group=main keeps these on one horizontal line)
+#  audio       [label="2. Audio\ndata",          shape=cylinder, class="raw-data", group=main]
+  audio [shape=cylinder, class="raw-data", margin="0.06", label=<
+    <TABLE BORDER="0" CELLSPACING="0" CELLPADDING="0">
+      <TR><TD ALIGN="LEFT" WIDTH="80"><FONT POINT-SIZE="11">2</FONT></TD></TR>
+      <TR><TD CELLPADDING="8">Audio<BR/>data</TD></TR>
+      <TR><TD HEIGHT="12"></TD></TR>
+    </TABLE>>]
+  classifier  [label="Classifier",           shape=diamond,  class="focus",    group=main]
+  predictions [label="Predictions",          shape=cylinder, class="alt",      group=main]
+  threshold   [label="Detection\nthreshold", shape=diamond,  class="focus",    group=main]
+  detections  [label="Species\ndetections",  shape=cylinder, class="goal",     group=main]
+
+  // Models
+  pretrained  [label=<3. Pretrained<BR/>model<BR/><BR/><FONT POINT-SIZE="10"><I>e.g. BirdNET</I></FONT>>, shape=box, class="default"]
+  pretrained [shape=box, class="default", margin="0.06", label=<
+    <TABLE BORDER="0" CELLSPACING="0" CELLPADDING="0">
+      <TR><TD ALIGN="LEFT" WIDTH="80"><FONT POINT-SIZE="11">3</FONT></TD></TR>
+      <TR><TD CELLPADDING="8">Pretrained<BR/>model<BR/></TD></TR>
+      <TR><TD HEIGHT="12"></TD></TR>
+    </TABLE>>]
+  custom [shape=box, class="default", margin="0.06", label=<
+    <TABLE BORDER="0" CELLSPACING="0" CELLPADDING="0">
+      <TR><TD ALIGN="LEFT" WIDTH="80"><FONT POINT-SIZE="11">8</FONT></TD></TR>
+      <TR><TD CELLPADDING="8">Custom<BR/>model</TD></TR>
+      <TR><TD HEIGHT="12"></TD></TR>
+    </TABLE>>]
+
+  // Evaluation row
+  testdata    [label="Test\ndata",           shape=cylinder, class="default", group=bottom]
+  performance [label="Human\nreview",        shape=box,      class="default", group=bottom]
+
+  // Thresholding options
+  naive [shape=box, class="default", group=top, margin="0.06", label=<
+    <TABLE BORDER="0" CELLSPACING="0" CELLPADDING="0">
+      <TR><TD ALIGN="LEFT" WIDTH="80"><FONT POINT-SIZE="11">5</FONT></TD></TR>
+      <TR><TD CELLPADDING="8">Naive<BR/><BR/><FONT POINT-SIZE="10"><I>Small scale</I></FONT></TD></TR>
+      <TR><TD HEIGHT="12"></TD></TR>
+    </TABLE>>]
+  prob [shape=box, class="default", margin="0.06", label=<
+    <TABLE BORDER="0" CELLSPACING="0" CELLPADDING="0">
+      <TR><TD ALIGN="LEFT" WIDTH="80"><FONT POINT-SIZE="11">7</FONT></TD></TR>
+      <TR><TD CELLPADDING="8">Probabilistic<BR/><BR/><FONT POINT-SIZE="10"><I>Large scale</I></FONT></TD></TR>
+      <TR><TD HEIGHT="12"></TD></TR>
+    </TABLE>>]
+  review2     [label="Human\nreview",        shape=box,      class="default", group=top]
+
+  audio -> classifier [weight=10]
+  pretrained -> predictions
+  custom -> predictions
+  predictions -> threshold [weight=10]
+  predictions -> testdata
+  testdata -> performance [weight=10]
+  prob -> performance [dir=back]
+  naive -> review2 [weight=10]
+  review2 -> detections [headport=nw, minlen=2]
+  prob -> detections    [headport=sw]
+
+  // Invisible edges hold the main row in a straight line
+  classifier -> predictions [style=invis, weight=10]
+  threshold  -> detections  [style=invis, weight=10]
+
+  // Options stacked above/below their main-row node.
+  // Edge order sets the stacking (first node on top); dir sets which way the arrow points.
+  { rank=same; naive; threshold; prob; performance }
+  { rank=same; predictions; testdata }
+  { rank=same; pretrained; classifier; custom }
+  pretrained -> classifier [style=dashed, dir=back]
+  classifier -> custom     [style=dashed]
+  naive -> threshold       [style=dashed, dir=back]
+  threshold -> prob        [style=dashed]
+}
+```
+:::
+
+::: notes
+<Walk through the workflow and stop for questions>
 :::
 
 <!-- =================================================================== -->
 # PAM study design fundamentals {#study-design .section-title}
 
-[Section 8]{.kicker}
+[]{.kicker}
 
-## 8. Additional thoughts: PAM study design
+## Additional thoughts: PAM study design
+
+TODO
 
 ::: {.takeaway}
 Success begins before you record a single audio file
@@ -1256,16 +1657,20 @@ Success begins before you record a single audio file
 <!-- =================================================================== -->
 # Takeaways {#takeaways .section-title}
 
-[Section 9]{.kicker}
+[]{.kicker}
 
-## 9.1 Takeaways
+## Takeaways
+
+TODO
 
 - Combining PAM with bioacoustic classification can vastly expand the spatiotemporal and taxonomic scope of monitoring
-- Classifiers are strong but imperfect species detectors
-- You must always have a "human in the loop" to review classifier predictions and ensure species detection accuracy
-- How to allocate your human effort (e.g. naive versus probabilistic thresholding) depends on study scale and objectives
+- Classifiers are powerful but imperfect tools that produce **prediction scores**, not detection probabilities!
+- A "human in the loop" is essential to review classifier predictions and ensure detection accuracy
+- How to allocate human effort (e.g. naive versus probabilistic thresholding) depends on study scale and objectives
 
-## 9.2 Recommended reading (1/2) {.reading}
+## 10.2 Recommended reading (1/2) {.reading}
+
+TODO
 
 Ross, S.R.P.-J., et al. (2023). [Passive acoustic monitoring provides a fresh perspective on fundamental ecological questions.](https://doi.org/10.1111/1365-2435.14275) *Functional Ecology* 37(4): 959–975.<br>
 [*Explanation of the potential use-cases and "why" of passive acoustic monitoring.*]{.note}
