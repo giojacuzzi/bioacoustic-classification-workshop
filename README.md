@@ -45,9 +45,10 @@ To run R scripts provided under `demos`, first open this repository root directo
 
 | Script | Section |
 |--------|---------|
-| `05_evaluate_performance.R`        | 5.1 Evaluate classifier performance |
-| `06a_naive_thresholding.R`         | 6.1 Naive thresholding and manual review |
-| `06b_probabilistic_thresholding.R` | 6.2 Probabilistic thresholding |
+| `prediction_qc.R`           | 3.7 Prediction data: quality check |
+| `prediction_summary.R`      | 3.8 Prediction data: summary |
+| `evaluate_performance.R`    | 6.4 How to evaluate performance |
+| `threshold_probabilistic.R` | 7.3-4 Probabilistic thresholding |
 
 ### For presenter
 

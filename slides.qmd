@@ -690,7 +690,7 @@ First, let's ensure that there are no audio files missing an associated predicti
 Next, let's ensure there are no files with zero predictions. This could either indicate true silence, or potentially a problem with the audio or analysis.
 :::
 
-## 3.7 Prediction data: summary
+## 3.8 Prediction data: summary
 
 Use R to summarize your prediction data across files
 
