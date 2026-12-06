@@ -25,6 +25,10 @@ $presentation-h2-font-size: 1.35em;
   text-align: center;
 }
 
+.reveal .slide h2 {
+  margin-bottom: 40px;   /* reveal's default is 20px */
+}
+
 // ----- Section title slides (# headings) -----------------------------
 .reveal .slides section.section-title {
   text-align: left;

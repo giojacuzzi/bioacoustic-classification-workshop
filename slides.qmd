@@ -194,7 +194,7 @@ Challenges
 - Abundance estimation
 - LOTS of data!
 :::
-::: {.column width="45%"}
+::: {.column width="35%"}
 
 ![](data/images/aru_canopy.jpg)
 :::
@@ -228,7 +228,7 @@ So, obviously, a primary benefit of acoustic monitoring is also its leading diff
 
 ## 1.3 Why use a classifier?
 
-To overcome challenges of scale
+*To overcome challenges of scale* - A **bioacoustic classifier** is a model that automatically finds and labels animal sounds in audio recordings.
 
 ::: {.flowchart}
 ```{dot}
@@ -242,8 +242,6 @@ digraph {
 }
 ```
 :::
-
-A **bioacoustic classifier** is a model that automatically finds and labels animal sounds in audio recordings
 
 ::: notes
 There's no possible way that a single person, even a large team of people across an organization, can feasibly listen to and validate nearly 4,000 days of audio data for nearly 100 individual species detections.
@@ -334,15 +332,11 @@ Now, whatever methods you use, it's important that you not assume that computers
 
 ## 2.2 Working with audio data
 
-Audio data (.mp3, .wav) is a measurement of vibrations travelling through the air/water over time: a complex "waveform".
-
-**Waveform**
+Audio data (.mp3, .wav) is a measurement of vibrations travelling through the air/water over time: a complex **waveform**:
 
 ![](data/images/waveform.jpg)
 
-We can visualize sound energy over time and frequency as a "spectrogram".
-
-**Spectrogram**
+We can visualize sound energy over time and frequency as a **spectrogram**:
 
 ![](data/images/spectrogram.jpg)
 
@@ -376,9 +370,9 @@ The key thing to remember here is that your recorders should be set to using a s
 
 ## 2.3 View an audio file in Raven Annotate
 
-[Demo]{.demo} - Open and view an audio file using Raven Annotate
+[Demo]{.demo} - Open and view an audio file using **Raven Annotate**
 
-1. Launch Raven Annotate software
+1. Launch **Raven Annotate** software
 2. Navigate to the file  `data/audio/dawn chorus/chorus_clear.wav`
 3. Drag-and-drop the file into the Raven Annotate window
 
@@ -515,7 +509,7 @@ There are many different ways that you can run BirdNET, including on your phone 
 
 1. Launch **BirdNET-Analyzer GUI** software
 2. Drag-and-drop `data/audio/dawn chorus/chorus_clear.wav` into the BirdNET-Analyzer window
-3. Click "Analyze"
+3. Click **Analyze**
 
 ::: {.flowchart}
 ```{dot}
@@ -553,11 +547,14 @@ However, you may notice that the band-tailed pigeon isn't present, and we have a
 ## 3.4 What is a classifier prediction?
 
 Classifiers generate *predictions* with associated "confidence scores" (0.0–1.0)
-
+\
+\
 Score is **often, but not always** correlated with presence
-
+\
+\
 But, **scores are NOT probabilities**!
-
+\
+\
 Instead, they reflect acoustic similarity from the classifier's perspective (according to its original training data).
 
 ::: notes
@@ -580,18 +577,18 @@ So, understanding how to interpret confidence scores in the context of your data
 If we look back at our results, were we to only consider scores above 0.7, for example, we would avoid the incorrect owl detection, but we would also miss several flycatcher and thrush vocalizations.
 :::
 
-## 3.5 Predictions at scale: Batch analysis
+## 3.5 Predictions at scale: Batch analysis {.smaller}
 
 To process many files at once, use **batch analysis**.
 
 \
 [Demo]{.demo} - Open and analyze an entire folder of audio data using **BirdNET-Analyzer GUI**
 
-1. Select "Batch analysis" tab
-2. Click "Select input directory (recursive)" and select `data/audio`
-3. Click "Select output directory" and select `output/predictions`
-4. Set the "Threads" parameter (see below)
-5. Click "Analyze"
+1. Select **Batch analysis** tab
+2. **Select input directory (recursive)** > `data/audio`
+3. **Select output directory** > `output/predictions`
+4. Set the **Threads** parameter (see below)
+5. Click **Analyze**
 
 \
 Multithreading
@@ -651,7 +648,7 @@ And if all went well, you should now have several folders under your output dire
 
 [Demo]{.demo} - Inspect your predictions (Raven selection table files) using **Raven Annotate**.
 
-1. In Raven Annotate, select File > Import... > Import Raven Pro Table
+1. In Raven Annotate, select **File > Import... > Import Raven Pro Table**
 2. Navigate to `output/predictions/dawn chorus/chorus_clear.BirdNET.selection.table.txt`
 3. Raven Annotate will automatically load the audio data and the associated predictions
 
@@ -728,7 +725,7 @@ It's really up to you how you want to inspect your data and for what purpose, bu
 
 [Demo]{.demo} - Inspect your predictions (Raven selection table files) using **Raven Annotate**.
 
-- In Raven Annotate, select File > Import... > Import Raven Pro Table
+- In Raven Annotate, select **File > Import... > Import Raven Pro Table**
 - Navigate to another selection table file
 - Raven Annotate will automatically load the audio data and the associated predictions
 
@@ -767,9 +764,13 @@ This brings us to the challenges to classifier accuracy that you will need to ov
 
 ## 4.1 Challenges to classifier accuracy
 
+\
 The acoustic environment
 
 - Structural complexity and **false negative** rate are correlated
+
+\
+\
 
 The wildlife community
 
@@ -814,7 +815,6 @@ So, biases in the original training data manifest as errors when applying a pret
 
 ## 4.2 Consequences in applied monitoring
 \
-\
 False positive (type I) → wasted conservation resources
 \
 \
@@ -833,7 +833,7 @@ A false negative in a working forest like this can mean the difference between h
 And at the community level, any errors can bias our analyses of species habitat use and diversity.
 :::
 
-## The bioacoustic workflow: From audio recordings to species detections
+## The bioacoustic workflow: From audio recordings to species detections {.smaller}
 
 How can we ensure accuracy when interpreting **predictions** as **detections**?
 \
@@ -941,24 +941,24 @@ Then, we manually review the associated audio data for each putative detection u
 After doing this for a given species, we then save our verified detections and nondetections for use moving forward.
 :::
 
-## 5.1 Naive thresholding and human review (continued)
+## 5.2 Naive thresholding and human review (continued) {.smaller}
 
 [Demo]{.demo} - Review survey predictions using a naive threshold of 0.5.
 
 1. Generate prediction segments for review
     a. Select the **Segments** tab in BirdNET-Analyzer GUI
-    b. Set `data/audio/survey example` as the audio directory.
-    c. Set `output/predictions/survey example` as the result directory.
-    d. Set `output/segments` as the output directory.
+    b. **Select audio directory (recursive)** > `data/audio/survey example`
+    c. **Select result directory** > `output/predictions/survey example`
+    d. **Select output directory** > `output/segments`
     e. Set **Minimum confidence** to 0.5
     f. Select **Extract segments**
 2. Review the segments
-    a. Select File > Open Folder in Raven Annotate
+    a. Select **File > Open Folder** in **Raven Annotate**
     b. Open `output/segments/Wilson's Warbler` (No Reference Time)
-    c. Right-click on the Event Table and Add Annotation... to create a new column "Label"
-    d. Drag over a sound to make a selection, click enter to commit it
+    c. Right-click on the Event Table and select **Add Annotation...** to create a new column "Label"
+    d. Drag over a sound to make a selection, click **enter** to commit it
     e. Edit the value under your new Label column
-    f. Save your annotations (File > Save Event Table)
+    f. Save your annotations (**File > Save Event Table**)
 
 ::: notes
 We're going to step through an example of this workflow in practice.
@@ -1371,7 +1371,7 @@ And then the fun part happens, where we fit a logistic regression in a process c
 
 [Demo]{.demo} - Quantify probabilistic thresholds
 
-1. Select the **Review** tab in BirdNET-Analyzer GUI
+1. Select the **Review** tab in **BirdNET-Analyzer GUI**
 2. **Select input directory** > `output/segments/Wilson's Warbler`
 3. Explore review controls
 
@@ -1391,6 +1391,8 @@ You can follow along if you'd like, but this is mainly for proof of concept demo
 Probabilistic calibration may not be feasible for all species:
 
 - For those with insufficient data or performance to support regression: revert to a naive threshold (e.g. 0.5) and human review
+
+\
 
 Manual human review may still be warranted for some species:
 
@@ -1454,7 +1456,7 @@ Now, you may have noticed that there is one scenario where neither thresholding 
 This brings us to our final topic of custom classifiers.
 :::
 
-## 8.1 Custom classifiers
+## 8.1 Custom classifiers {.smaller}
 
 :::: {.columns}
 ::: {.column width="45%" .small-output}
@@ -1475,7 +1477,7 @@ Example from [Jacuzzi and Olden 2026](https://doi.org/10.1016/j.ecoinf.2025.1032
 - Supports detection of diverse audible taxa and novel abiotic signals of interest.
 
 :::
-::: {.column width="50%" .small-output}
+::: {.column width="45%" .small-output}
 
 *Example from Jacuzzi and Olden 2026:*
 
@@ -1500,9 +1502,9 @@ You can see that the precision line is
 
 ## 8.2 Using a custom classifier: BirdNET
 
-[Demo]{.demo} Explore BirdNET-Analyzer GUI model selection option
+[Demo]{.demo} - Explore **BirdNET-Analyzer GUI** model selection option
 
-1. Select the **Batch analysis** tab in BirdNET-Analyzer GUI
+1. Select the **Batch analysis** tab in **BirdNET-Analyzer GUI**
 2. Under **Model selection**, select **Custom classifier**
 3. Navigate to `models/target/OESF_1.0/OESF_1.0.tflite` (downloaded from [Release Assets](https://github.com/giojacuzzi/bioacoustic-classification-workshop/releases))
 4. Select **Analyze**
@@ -1515,7 +1517,9 @@ The BirdNET-Analyzer GUI supports using a custom model directly. I'll show a qui
 
 Model **ensemble**: combines multiple machine learning models to make better predictions than any single model can alone
 
-[Demo]{.demo} - Launch the **gui/Model Ensemble Interface** application
+\
+
+[Demo]{.demo} - Launch the `gui/Model Ensemble Interface` application
 
 ::: notes
 Now, developing an entirely new classifier for a large number of species is a daunting task, even with the potential aid of transfer learning techniques. Often, it's only a few particular species and confusing sounds that a pretrained classifier is struggling with.
@@ -1637,59 +1641,127 @@ digraph {
 :::
 
 <!-- =================================================================== -->
-# PAM study design fundamentals {#study-design .section-title}
+# Takeaways and additional considerations {#takeaways .section-title}
 
 []{.kicker}
 
-## Additional thoughts: PAM study design
-
-TODO
+## Upstream PAM study design considerations
 
 ::: {.takeaway}
-Success begins before you record a single audio file
+*Takeaway*: Study success begins long before you record or process a single audio file. Your analysis inherits every decision made upstream.
 :::
 
-- Study design
-- Detection radius
-- Spatiotemporal sampling and replication
+\
 
+- Your **objectives should directly inform your study design**:
+    - Begin with the question: which **species**, and what **inference** (occupancy, richness, activity, phenology), at what **scale**?
+- **Detection radius:** varies by species and environment. Consider spatial autocorrelation! 
+    - Consider the spatial scaling of species activity - what does a detection actually mean?
+- **Spatiotemporal sampling and replication:** stratify sites across gradients, replicate within strata, schedule recordings to species' daily and seasonal activity.
+    - Consider duty cycle trade-off between recording duration and battery/storage limitations.
+- **Standardize deployments:** same recorder model, mounting height, gain, sample rate. Record metadata for every deployment.
+- **Budget human time:** reviewing detections is part of the design.
 
-<!-- =================================================================== -->
-# Takeaways {#takeaways .section-title}
+::: notes
+Now, although the focus of this workshop has been on how to use bioacoustic classifiers, I think it's important to briefly touch on the importance of the upstream PAM study design. The success of your monitoring project begins long before you record your audio data, let alone process it. Ultimately, your downstream analyses inherit every decision you made upstream.
 
-[]{.kicker}
+Your objectives should directly inform your study design. Begin with the question, which species am I interested in monitoring, what inference do I want to derive, and at what scale? Am I interested in the occupancy patterns of one species, in the richness of a full assemblage, or in wildlife activity or phenology? What spatial and temporal sample sizes are sufficient to support my objectives?
+
+It's much easier to allocate your monitoring efforts in a useful way when you know your needs up front, rather than trying to squeeze analyses out of a program that wasn't designed well to support them in the first place.
+
+When allocating your ARUs, consider that detection radius varies by species and environment. You can actually measure this, but a rule of thumb with many recorders on the market today is around 100 m for passerines in a wooded environment, but larger for owls or an open environment. So, in the context of your downstream analysis, you need to consider spatial autocorrelation of your sites. If you have two sites that are overlapping in detection area, they're effectively biasing your results by double counting detections that are spatially correlated. So, ensure that you're spacing ARUs so detection areas don't overlap, if that's a concern for your study.
+
+Relatedly, consider the spatial scaling of species activity that you're monitoring. What does a detection actually mean in context? Is it a breeding species occupying a site that has a confined homerange, or a larger species moving about the landscape, or a transient that just happend to get picked up? The local conditions immediately surrounding an ARU may not actually be the conditions that a species is most strongly responding to.
+
+Think about spatiotemporal sampling and replication. If you're doing a habitat relationship analysis, stratify sites across the gradients you care about, replicate within these strata, and match the recording schedule to your species' daily and seasonal activity.
+
+As you're planning this, consider the duty cycle trade-off between your recording duration and the limitations of your batteries and data storage. Given a particular recording schedule, you should calculate how long an ARU is expected to last given its battery and storage capacity.
+
+Also, standardize your deployments. Use the same recorder model, mounting height, gain, and sample rate configuration. Record this metadata with every deployment you make.
+
+And finally, budget human time for reviewing detections. This should be part of your study design.
+
+<stop for questions>
+:::
+
+## Downstream analysis considerations
+
+- **Define the survey unit:** e.g. combine 3-s predictions into daily detection histories per site
+- **Prediction ≠ presence:** false positives can persist after thresholding; verify detections to the extent possible or use models that allow for them
+- **Non-detection ≠ absence:** use repeat surveys and occupancy models to account for imperfect detection
+    - Detection probability varies with species, precipitation, temperature, time of day, acoustic context, etc.
+- **Vocal activity ≠ abundance:** detection counts reflect calling behavior/detectability as well as the number of individuals
+- **Document every decision** to ensure reproducible results
+
+::: notes
+Now, once you have planned your PAM program, executed it, and processed all your data into detections, there are also important considerations to bear in mind for your downstream analyses.
+
+First, decide on how to define your survey unit. This depends on your analysis, but as an example you could combine your individual 3-second long predictions into daily detection histories across your sites by considering only the greatest prediction score each day.
+
+Second, detection does not necessarily mean presence. We've talked about this at length, but consider that there are also statistical models that can allow for false positive detections.
+
+Third, non-detection does not mean absence. Use repeat surveys like multiple recording days and statistical models to account for imperfect detection.
+
+Relatedly, detection probability cam vary with species, precipitation, temperature, time of day, acoustic context, etc. So, rigorous  analyses should statistically account for this variation.
+
+Vocal activity does not also equate to abundance. Detection counts reflect both the calling behavior and detectability as much as the number of individuals at a location. Using PAM to estimate abundance is a growing but complicated area of research.
+
+And finally, document every decision to ensure your results are reproducible. Document the classifier and version, thresholds, validation results, and scripts, and consider using a version control system like Git to keep track of your progress.
+
+<stop for questions>
+:::
 
 ## Takeaways
 
-TODO
+- Combining PAM with bioacoustic classification can vastly expand the spatiotemporal and taxonomic scope of monitoring
+- Classifiers are powerful but imperfect tools that produce **prediction scores**, not detection probabilities!
+- Check your data at every step, and evaluate classifier performance on *your* data, species by species
+- A "human in the loop" is essential to review predictions and ensure detection accuracy
+- Plan human effort around study objectives and scale (e.g. naive versus probabilistic thresholding)
+- Reliable inference starts with study design and ends with analyses that account for imperfect detection
+
+::: notes
+So, in conclusion, if you take nothing else away from this workshop today, I hope you remember these points.
 
 - Combining PAM with bioacoustic classification can vastly expand the spatiotemporal and taxonomic scope of monitoring
 - Classifiers are powerful but imperfect tools that produce **prediction scores**, not detection probabilities!
-- A "human in the loop" is essential to review classifier predictions and ensure detection accuracy
-- How to allocate human effort (e.g. naive versus probabilistic thresholding) depends on study scale and objectives
+- Check your data at every step, and evaluate classifier performance on *your* data, species by species
+- A "human in the loop" is essential to review predictions and ensure detection accuracy
+- Plan human effort around study objectives and scale (e.g. naive versus probabilistic thresholding)
+- Reliable inference starts with study design and ends with analyses that account for imperfect detection
+:::
 
-## 10.2 Recommended reading (1/2) {.reading}
-
-TODO
+## 10.2 Recommended reading {.smaller}
 
 Ross, S.R.P.-J., et al. (2023). [Passive acoustic monitoring provides a fresh perspective on fundamental ecological questions.](https://doi.org/10.1111/1365-2435.14275) *Functional Ecology* 37(4): 959–975.<br>
-[*Explanation of the potential use-cases and "why" of passive acoustic monitoring.*]{.note}
+[*The "why" of passive acoustic monitoring and potential use-cases*]{.note}
 
 Gibb, R., Browning, E., Glover-Kapfer, P., & Jones, K.E. (2019). [Emerging opportunities and challenges for passive acoustics in ecological assessment and monitoring.](https://doi.org/10.1111/2041-210X.13101) *Methods in Ecology and Evolution* 10(2): 169–185.<br>
 [*Overview of the applications, technologies, and approaches used with passive acoustic monitoring.*]{.note}
 
 Knight, E.C., et al. (2017). [Recommendations for acoustic recognizer performance assessment with application to five common automated signal recognition programs.](https://doi.org/10.5751/ACE-01114-120214) *Avian Conservation and Ecology* 12(2): 14.<br>
-[*Overview of approaches to evaluate the performance of a bioacoustic classifier.*]{.note}
+[*Best practices to evaluate the performance of a bioacoustic classifier.*]{.note}
 
-## 9.2 Recommended reading (2/2) {.reading}
+Wood, C.M., & Kahl, S. (2024). [Guidelines for appropriate use of BirdNET scores and other detector outputs.](https://connormwood.com/wp-content/uploads/2024/02/wood-kahl-2024-guidelines-for-birdnet-scores.pdf) *Journal of Ornithology* 165(3): 777–782.<br>
+[*Rigorous methods for converting classifier predictions to putative species detections.*]{.note}
 
-Wood, C.M., & Kahl, S. (2024). Guidelines for appropriate use of BirdNET scores and other detector outputs. *Journal of Ornithology* 165(3): 777–782.<br>
-[*Standard methods for converting classifier predictions to putative species detections.*]{.note}
+Jacuzzi, G., & Olden, J.D. (2025). [Few-shot transfer learning enables robust acoustic monitoring of wildlife communities at the landscape scale.](https://doi.org/10.1016/j.ecoinf.2025.103294) *Ecological Informatics*.<br>
+[*Describes how I built the classifier that WADNR/TNC is currently using in the Olympic Peninsula. Helpful description of classifier evaluation methods, challenges, and transfer learning techniques.*]{.note}
 
-Jacuzzi, G., & Olden, J.D. (2025). Few-shot transfer learning enables robust acoustic monitoring of wildlife communities at the landscape scale. *Ecological Informatics*.<br>
-[*This paper describes how I built the classifier that TNC is currently using in the Olympics. The transfer learning details are not relevant for you, but you will find the classifier evaluation methods helpful.*]{.note}
+Wood, C.M. and Peery, M.Z. (2022). [What does ‘occupancy’ mean in passive acoustic surveys?.](https://doi.org/10.1111/ibi.13092) Ibis, 164: 1295-1300.<br>
+[*Understanding the implications of bioacoustic study design choices on parameter interpretation.*]{.note}
 
-## Questions?
+::: notes
+For more information on each of the topics we touched on today, I highly recommend checking out these resources in your own time.
+:::
 
-- Slides and code: [workshop repository]()
-- Contact: *add email*
+## Thank you!
+
+- Slides and code: [github.com/giojacuzzi/bioacoustic-classification-workshop](https://github.com/giojacuzzi/bioacoustic-classification-workshop)
+- Contact: *giojacuzzi@gmail.com*
+
+::: notes
+Thank you very much for participating! I know this was a whirlwind of information, but I hope this workshop has at least familiarized you with how to approach using acoustic data, and equipped you with the tools that you may need to do so.
+
+Please feel free to contact me any time if you have questions about your particular project - I am happy to help.
+:::
